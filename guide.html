@@ -11,9 +11,11 @@
 <body>
 <nav class="topnav" aria-label="주요 메뉴">
   <div class="topnav-inner">
-    <a class="topnav-brand" href="index.html">물품설명서 작성 자동화 <small>build-2611-07 · 기획 최창섭</small></a>
+    <a class="topnav-brand" href="dashboard.html">수출입통관 업무 대시보드 <small>build-2611-07 · 기획 최창섭</small></a>
     <ul class="topnav-links">
-      <li><a href="index.html">작성 도구</a></li>
+      <li><a href="index.html">물품설명서</a></li>
+      <li><a href="dashboard.html">대시보드</a></li>
+      <li><a href="library.html">자료 목록</a></li>
       <li><a href="guide.html" class="active" aria-current="page">사용법</a></li>
       <li><a href="plan.html">기획서</a></li>
     </ul>
@@ -65,12 +67,42 @@
   AI 답은 「AI 초안 — 검토 필요」로 따로 보이고, 「이 칸에 반영」을 눌러야 초안에 들어갑니다.
   AI 답에 관세율 수치가 섞여 오면 지우고 알려 줍니다.</p>
 </div>
+<div class="card" id="g-dash">
+  <h2 style="margin-top:0">5. 수출입통관 업무 대시보드 (v1.1)</h2>
+  <p>ERP·환급프로그램·관세청에서 내려받은 엑셀을 <a href="dashboard.html">대시보드</a>에 올립니다. 여러 파일을 한꺼번에 올려도 되고, 파일마다 어떤 자료인지 열 이름으로 알아봅니다.
+  매일 새 엑셀을 올리면 그 자료로 바뀝니다(올린 날짜와 데이터 기간을 함께 보입니다).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>자료</th><th>필요한 열(필수)</th><th>있으면 쓰는 열</th><th>보이는 것</th></tr></thead>
+    <tbody>
+      <tr><td>수입 통관 실적(ERP)</td><td>신고일자 · 본부 · 국가 · 업체 · HS 코드 · 물자대 · 관세</td><td>물자대_FTA · 절감액</td><td>물자대 · 관세 · 관세부담율(관세 ÷ 물자대), 본부·국가·업체·HS 4단위별</td></tr>
+      <tr><td>수출 통관 실적(ERP)</td><td>신고일자 · 본부 · 국가 · 업체 · HS 코드 · 수출금액</td><td>물자대_FTA · 절감액</td><td>수출금액과 전년 동기 대비 증감·증감률, 본부·국가·업체·HS 4단위별</td></tr>
+      <tr><td>FTA(위 두 파일)</td><td colspan="2">물자대_FTA 열(빈칸 = FTA 미적용으로 봄)</td><td>FTA 활용률(물자대_FTA ÷ 물자대) · 절감액, 수입·수출 따로</td></tr>
+      <tr><td>관세환급(환급프로그램)</td><td>환급월 · 본부 · 환급액</td><td>건수</td><td>본부별 월별 환급 실적 표 · 월 평균</td></tr>
+      <tr><td>오류점수(관세청)</td><td>기간 · 신고건수 · 오류건수 · 오류점수</td><td>구분(수입·수출) · 본부</td><td>오류 비율(오류건수 ÷ 신고건수) · 월별 · 구분별</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub" style="margin-top:10px">열 이름이 달라도 같은 뜻 낱말로 찾습니다(예: 수리일자·사업본부·원산지국·거래처명·HS부호·물자대(원)·관세액). 못 찾은 필수 열은 「열 짝짓기」에서 엑셀의 어느 열인지 고르면 됩니다.
+  맨 위에 제목·조회 조건 줄이 붙은 엑셀도 머리글 줄을 찾아 읽습니다. 합계·소계 줄과 날짜가 없는 줄은 건너뛰고 몇 행인지 알려 줍니다.</p>
+  <h3 style="margin:14px 0 6px">기간과 전년 동기</h3>
+  <p>처음에는 마지막 달이 든 해의 1월부터 마지막 달까지를 봅니다. 전년 동기는 같은 달들의 12개월 전입니다. 12개월을 넘게 고르면 두 기간이 겹친다고 알립니다.
+  본부·국가 조건은 그 열이 있는 자료에만 걸립니다(관세환급·오류점수에는 국가 열이 없습니다).</p>
+  <h3 style="margin:14px 0 6px">숫자 읽는 법</h3>
+  <p>카드의 「합계」는 올린 엑셀 값을 더한 것이고, 「계산」은 합계끼리 나눈 것입니다. 나누는 값이 0 이거나 비면 「—」로 둡니다. 빈 금액은 0 으로 채우지 않고 비워 둔 채 더합니다.
+  금액 단위는 올린 파일 그대로이며, 「원」일 때만 억·만으로 줄여 씁니다. 엑셀로 내보내기를 누르면 탭별 집계 시트와 계산식 안내가 함께 나옵니다.</p>
+</div>
+<div class="card" id="g-lib">
+  <h2 style="margin-top:0">6. 통관 서식 · 업무 매뉴얼 자료 목록 (v1.1)</h2>
+  <p><a href="library.html">자료 목록</a>에 사유서·업무 매뉴얼·통관 서식의 이름·분류·설명·사내 위치(공유 폴더 경로나 사내 링크)를 등록합니다.
+  파일 자체는 저장하지 않습니다. 목록은 이 브라우저에만 남으니, 다른 PC 로 옮길 때는 엑셀로 내보낸 뒤 불러오세요.</p>
+</div>
 <div class="card">
-  <h2 style="margin-top:0">5. 이번 판에서 하지 않는 것</h2>
+  <h2 style="margin-top:0">7. 이번 판에서 하지 않는 것</h2>
   <ul style="margin-left:20px">
     <li>HS 코드 확정과 관세율 안내 — 후보와 검토 사항만 적습니다.</li>
     <li>관세청 공식 서식 재현 — 칸 이름을 첨부 양식에 맞춰 바꾸는 방식입니다.</li>
     <li>관세청 결정문 자동 검색 — 과거 사례는 붙여 넣어 문체 참고로만 씁니다.</li>
+    <li>유니패스 입항 정보 실시간 추적과 메일 자동 발송 — 외부 시스템 접속이 필요해 이번 범위에서 뺐습니다.</li>
+    <li>ERP·관세청 자동 연결 — 내려받은 엑셀을 올리는 방식입니다.</li>
   </ul>
 </div>
 </div></main>

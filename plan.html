@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>기획서 — 물품설명서 작성 자동화</title>
+<title>기획서 — 수출입통관 업무 대시보드</title>
 <meta name="robots" content="index,follow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
@@ -17,7 +17,7 @@ h3{font-size:15px;margin:16px 0 6px;} main ul{margin:0 0 10px 20px;}
 <body>
 <nav class="topnav" aria-label="주요 메뉴">
   <div class="topnav-inner">
-    <a class="topnav-brand" href="index.html">물품설명서 작성 자동화 <small>build-2611-07 · 기획 최창섭</small></a>
+    <a class="topnav-brand" href="index.html">수출입통관 업무 대시보드 <small>build-2611-07 · 기획 최창섭</small></a>
     <ul class="topnav-links">
       <li><a href="index.html">도구</a></li>
       <li><a href="guide.html">사용법</a></li>
@@ -26,22 +26,22 @@ h3{font-size:15px;margin:16px 0 6px;} main ul{margin:0 0 10px 20px;}
   </div>
 </nav>
 <header class="hero"><div class="wrap">
-  <div class="eyebrow">생성형 AI 업무자동화 전문가과정 · 2차수 · 프로젝트 07 · 기획서 v1.0</div>
-  <h1>물품설명서 작성 자동화 기획서</h1>
-  <p>부품 정보를 입력하거나 엑셀로 여러 건 올리면 품목분류 질의용 물품설명서 네 칸(구조·형태 / 기능 및 용도 / 성분 및 제조공정 / 품목분류 의견) 초안을 만들고, 필수 항목 누락을 짚어 주는 도구입니다. HS 코드는 후보로만 적고 최종 판단은 담당자가 합니다.</p>
+  <div class="eyebrow">생성형 AI 업무자동화 전문가과정 · 2차수 · 프로젝트 07 · 기획서 v1.1</div>
+  <h1>수출입통관 업무 대시보드 기획서</h1>
+  <p>ERP·환급프로그램·관세청에서 내려받은 엑셀을 올리면 수출입 통관 실적(본부·국가·업체·HS 4단위), FTA 활용·절감액, 본부별 월별 관세환급, 수출입 오류점수를 한 화면에서 집계하는 대시보드입니다. 열 이름이 달라도 같은 뜻 낱말로 찾고, 못 찾은 열은 사용자가 고릅니다. v1.0 의 물품설명서 초안 작성과 통관 서식·매뉴얼 자료 목록이 함께 들어 있습니다.</p>
 </div></header>
 <main><div class="wrap">
 <div class="card">
   <h2 style="margin-top:0">기획서 내려받기</h2>
   <p class="sub">파이프라인 · 아키텍처 · 와이어프레임 · 개발일지가 들어간 워드 문서입니다. 버전마다 따로 남깁니다.</p>
-  <div class="tablewrap plan"><table><thead><tr><th>버전</th><th>날짜</th><th>바뀐 점</th><th>파일</th></tr></thead><tbody><tr><td><b>v1.0</b></td><td>2026-11-02</td><td>첫 판 — 부품 정보 일괄 입력·누락 점검·네 칸 규칙 초안·문체 맞추기·칸 이름 설정·AI 다듬기(선택)·엑셀·인쇄 양식 / 기획서 워드 판·파이프라인·아키텍처·와이어프레임 추가</td><td><a class="btn primary" href="docs/기획서/build-2611-07_최창섭_물품설명서작성자동화_기획서_v1.0.docx" download>워드 내려받기</a></td></tr></tbody></table></div>
+  <div class="tablewrap plan"><table><thead><tr><th>버전</th><th>날짜</th><th>바뀐 점</th><th>파일</th></tr></thead><tbody><tr><td><b>v1.1</b></td><td>2026-11-03</td><td>추가 요청(게시물 4128396865 「(기획v1.0)수출입통관업무Dashbord」) — 수출입통관 업무 대시보드 / 대시보드(dashboard.html): 엑셀 여러 개 올리기·종류 알아보기·열 짝짓기, 수출입 실적·FTA·관세환급·오류점수 탭, 기간·본부·국가 거르기, 탭별 집계 엑셀 / 엔진 js/customs.js · 예제 엑셀 4종 samples/ · 통관 서식·매뉴얼 자료 목록(library.html) / 테스트 판정 91→222 · 화면 23→77</td><td><a class="btn primary" href="docs/기획서/build-2611-07_최창섭_수출입통관업무대시보드_기획서_v1.1.docx" download>워드 내려받기</a></td></tr><tr><td><b>v1.0</b></td><td>2026-11-02</td><td>첫 판 — 부품 정보 일괄 입력·누락 점검·네 칸 규칙 초안·문체 맞추기·칸 이름 설정·AI 다듬기(선택)·엑셀·인쇄 양식 / 기획서 워드 판·파이프라인·아키텍처·와이어프레임 추가</td><td><a class="btn primary" href="docs/기획서/build-2611-07_최창섭_물품설명서작성자동화_기획서_v1.0.docx" download>워드 내려받기</a></td></tr></tbody></table></div>
 </div>
 <div class="card plan">
   <h2 style="margin-top:0">요구사항과 구현</h2>
-  <div class="tablewrap"><table><thead><tr><th>기획서 요구</th><th>구현</th></tr></thead><tbody><tr><td>물품설명서 양식 자동 작성</td><td>규칙 문장 틀로 네 칸 초안 — 키 없이 동작</td></tr><tr><td>작성 내용 4항목</td><td>구조·형태 / 기능 및 용도 / 성분 및 제조공정 / 품목분류 의견, 칸 이름은 설정에서 바꿈</td></tr><tr><td>고관세 품목 질의용 의견</td><td>HS 후보 나열 · 다른 류 후보면 전용·범용 근거 요청 · 최종 판단은 담당자 문구</td></tr><tr><td>종전 복사·붙여넣기 작업 줄이기</td><td>엑셀 여러 건 일괄 → 목록·누락 점검 → 칸별 수정 → 일괄 내보내기</td></tr><tr><td>지정 양식에 자동 작성</td><td>인쇄용 표 양식(건마다 쪽 나눔) · 엑셀(물품설명서·입력·안내 시트)</td></tr><tr><td>종전 작성 이력 활용</td><td>과거 작성 사례 붙여넣기 — 문장 끝맺음을 세어 문체만 따름</td></tr><tr><td>AI 활용(선택)</td><td>OpenAI·Anthropic 중 선택, 보안 확인 후 전송, 결과는 「AI 초안 — 검토 필요」</td></tr></tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>기획서 요구</th><th>구현</th></tr></thead><tbody><tr><td>물품설명서 양식 자동 작성</td><td>규칙 문장 틀로 네 칸 초안 — 키 없이 동작</td></tr><tr><td>작성 내용 4항목</td><td>구조·형태 / 기능 및 용도 / 성분 및 제조공정 / 품목분류 의견, 칸 이름은 설정에서 바꿈</td></tr><tr><td>고관세 품목 질의용 의견</td><td>HS 후보 나열 · 다른 류 후보면 전용·범용 근거 요청 · 최종 판단은 담당자 문구</td></tr><tr><td>종전 복사·붙여넣기 작업 줄이기</td><td>엑셀 여러 건 일괄 → 목록·누락 점검 → 칸별 수정 → 일괄 내보내기</td></tr><tr><td>지정 양식에 자동 작성</td><td>인쇄용 표 양식(건마다 쪽 나눔) · 엑셀(물품설명서·입력·안내 시트)</td></tr><tr><td>종전 작성 이력 활용</td><td>과거 작성 사례 붙여넣기 — 문장 끝맺음을 세어 문체만 따름</td></tr><tr><td>AI 활용(선택)</td><td>OpenAI·Anthropic 중 선택, 보안 확인 후 전송, 결과는 「AI 초안 — 검토 필요」</td></tr><tr><td>(v1.1) 수입현황: 물자대·관세·관세부담율, 본부·국가·업체·HS 4단위</td><td>관세부담율 = 관세 ÷ 물자대, 묶는 기준 4가지, 상위 N + 그 밖, 월별 막대</td></tr><tr><td>(v1.1) 수출현황: 수출금액 전년대비 증감</td><td>전년 동기(같은 달 12개월 전) 대비 증감액·증감률, 전년에만 있던 묶음도 표시, 월별 올해·전년 선</td></tr><tr><td>(v1.1) FTA 수출입 실적: 물자대/물자대_FTA/절감액</td><td>수입·수출 따로 FTA 활용률(물자대_FTA ÷ 물자대)·절감액, 본부·국가·업체별</td></tr><tr><td>(v1.1) 본부별 매월 관세환급 실적</td><td>본부 × 월 표(행·열 합계), 월 평균, 최근 달</td></tr><tr><td>(v1.1) 신고건수/오류건수/오류점수/비율</td><td>오류 비율 = 오류건수 ÷ 신고건수, 월별·구분(수입·수출)별</td></tr><tr><td>(v1.1) ERP·관세청 엑셀, Real Time</td><td>엑셀 여러 개 올리기 → 종류 알아보기 · 열 짝짓기(같은 뜻 낱말, 못 찾으면 사용자가 고름) · 다시 올리면 갱신 · 브라우저에 기억</td></tr><tr><td>(v1.1) 통관서식/업무매뉴얼 공유</td><td>자료 목록 — 이름·분류·설명·사내 위치만 등록(파일은 저장하지 않음), 찾기·엑셀 내보내기/불러오기</td></tr><tr><td>(v1.1) 수입보세화물 Tracking 메일</td><td>이번 판 제외 — 유니패스·메일 서버 접속이 필요</td></tr></tbody></table></div>
 </div>
-<div class="card plan-figs"><h2 style="margin-top:0">그림으로 보기</h2><figure><img src="docs/img/pipeline.png" alt="처리 흐름(파이프라인)" loading="lazy"><figcaption>처리 흐름(파이프라인)</figcaption></figure><figure><img src="docs/img/architecture.png" alt="구성(아키텍처)" loading="lazy"><figcaption>구성(아키텍처)</figcaption></figure><figure><img src="docs/img/wireframe-1.png" alt="와이어프레임 — 입력·초안 화면" loading="lazy"><figcaption>와이어프레임 — 입력·초안 화면</figcaption></figure><figure><img src="docs/img/wireframe-2.png" alt="와이어프레임 — AI 다듬기·내보내기 화면" loading="lazy"><figcaption>와이어프레임 — AI 다듬기·내보내기 화면</figcaption></figure><figure><img src="docs/img/screen.png" alt="실제 화면(예제 데이터)" loading="lazy"><figcaption>실제 화면(예제 데이터)</figcaption></figure></div>
-<div class="card"><h2 style="margin-top:0">개발일지</h2><h3>2026-11-02 · 첫 판</h3><ul><li>패들릿 build02 최창섭 기획(물품설명서 작성 자동화)을 작업 지시서(CLAUDE.md)로 옮기고 구현</li><li>엔진 engine.js — 입력 정리, 누락 점검, HS 후보, 네 칸 초안, 조사, 문체 3종, 세율 지우기, AI 요청·응답 정리, 내보내기</li><li>화면 — 목록·초안 편집·문체·칸 이름·AI 패널·엑셀·인쇄 양식</li><li>규칙 테스트 91 · 화면 테스트 23 통과</li></ul></div>
+<div class="card plan-figs"><h2 style="margin-top:0">그림으로 보기</h2><figure><img src="docs/img/pipeline.png" alt="처리 흐름(파이프라인)" loading="lazy"><figcaption>처리 흐름(파이프라인)</figcaption></figure><figure><img src="docs/img/architecture.png" alt="구성(아키텍처)" loading="lazy"><figcaption>구성(아키텍처)</figcaption></figure><figure><img src="docs/img/wireframe-1.png" alt="와이어프레임 — 대시보드 화면(v1.1)" loading="lazy"><figcaption>와이어프레임 — 대시보드 화면(v1.1)</figcaption></figure><figure><img src="docs/img/wireframe-2.png" alt="와이어프레임 — 열 짝짓기·자료 목록(v1.1)" loading="lazy"><figcaption>와이어프레임 — 열 짝짓기·자료 목록(v1.1)</figcaption></figure><figure><img src="docs/img/wireframe-3.png" alt="와이어프레임 — 물품설명서 입력·초안 화면(v1.0)" loading="lazy"><figcaption>와이어프레임 — 물품설명서 입력·초안 화면(v1.0)</figcaption></figure><figure><img src="docs/img/screen.png" alt="실제 화면(예제 데이터)" loading="lazy"><figcaption>실제 화면(예제 데이터)</figcaption></figure></div>
+<div class="card"><h2 style="margin-top:0">개발일지</h2><h3>2026-11-03 · v1.1 수출입통관 업무 대시보드</h3><ul><li>추가 요청 원문(패들릿 게시물 4128396865 「(기획v1.0)수출입통관업무Dashbord」): 수출입통관업무 실적데이터를 분석하여 통관업무실적 및 KPI Real Time으로 분석하는 Dashbord 제작 / 1)수출입통관실적분석 / -수입현황분석 : 물자대 및 관세  관세부담율 / .본부별 / 국가별 /업체별 / HS CODE 4단위 / -수출현황분석 : 수출금액 전년대비 증감 / .본부별/국가별/업체별 / HS CODE 4단위 / *데이터 : ERP엑셀데이터, 발생주기 : 매일 / 2)FTA수출입실적분석 / -수입FTA실적분석 : 물자대/물자대_FTA/절감액 / -수출FTA실적분석: 물자대/물자대_FTA/절감액 / *데이터 : ERP엑셀데이터, 발생주기 : 매일 / 3)관세환급실적분석 / -본부별 매월 관세환급 실적 / *데이터: 환급프로그램 엑셀파일 발생주기 ; 매월 / 4)수출입오류점수분석 / -신고건수/오류건수/오류점수/비율 분석 / *데이터 : 관세청엑셀파일, 발생주기 : 매월 / 5)물품설명서작성 / -수입품목중 8%고세율 물품설명서 작성 / *데이터: 수입고세율 저세율 가능성 품목 / (담당자가 지정) / 발생주기 : 비정기적 / 6)수입보세화물 Tracking / -특정BL 입항정보를 e-mailing / *데이터 : 관세청유니패스화면 / 발생주기 : 비정기적 / 7)통관서식/업무매뉴얼 공유 / -사유서, 업무매뉴얼 등록 현업요청시 전달 / *데이터 : 사유서엑셀파일, 업무매뉴얼 파워포인트 엑셀파일 , 발생주기 : 비정기적</li><li>엔진 customs.js — 열 짝짓기·머리글 줄·종류 알아보기, 날짜·숫자·HS 4단위, 집계·전년 동기·FTA·환급·오류 지표, 엑셀 표, 자료 목록 규칙</li><li>화면 dashboard.html·library.html — KPI·SVG 그래프·표, 열 고르기, 브라우저에 기억, 탭별 엑셀</li><li>이번 판 제외: 유니패스 입항 추적·메일 자동 발송(외부 시스템 접속 필요)</li><li>판정 테스트 222 · 화면 테스트 77 통과</li></ul><h3>2026-11-02 · 첫 판</h3><ul><li>패들릿 build02 최창섭 기획(물품설명서 작성 자동화)을 작업 지시서(CLAUDE.md)로 옮기고 구현</li><li>엔진 engine.js — 입력 정리, 누락 점검, HS 후보, 네 칸 초안, 조사, 문체 3종, 세율 지우기, AI 요청·응답 정리, 내보내기</li><li>화면 — 목록·초안 편집·문체·칸 이름·AI 패널·엑셀·인쇄 양식</li><li>규칙 테스트 91 · 화면 테스트 23 통과</li></ul></div>
 </div></main>
 <footer><div class="wrap">생성형 AI 업무자동화 전문가과정 · 2차수 · 프로젝트 07 · 기획 최창섭 · <a href="https://aebonlee.github.io/build-2611-00/">2차수 프로젝트 총괄</a></div></footer>
 </body>
