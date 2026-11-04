@@ -491,6 +491,49 @@ eq(G.alerts(S)[1].afterHours, true, '예제 1번 입항보고는 시간 외(19:4
 var EB = G.exportBook(S);
 eq(EB.map(function (b) { return b.name; }), ['현황', '진행단계', '알림'], '추적 엑셀 3시트'); eq([EB[0].aoa.length, EB[2].aoa.length], [4, 3], '현황 3건 · 알림 2건'); ok(JSON.stringify(EB).indexOf('crkyCn') < 0, '엑셀에 키 없음');
 
-console.log('v1.0 ' + v10 + ' · v1.1 ' + (v11 - v10) + ' · v1.2 ' + (passed + failed - v11) + '개 검사');
+/* ===================== v1.3 — 수출입 오류점수 분석(기획자 메일 「4. 수출입통관오류점수분석」) ===================== */
+var v12 = passed + failed;
+var ES = require('../js/errscore.js');
+eq(ES.campusOf('4390826000001M'), '울산', '43908 → 울산'); eq(ES.campusOf('4215826000001M'), '인천', '그 밖 → 인천'); eq(ES.campusOf('없음'), null, '신고번호가 아니면 없음');
+eq(ES.campusOf('9999926000001M', { ulsan: ['43908', '99999'] }), '울산', '부호 목록을 바꾼다');
+eq(ES.parseDeclNo('4215826604300M').kind, '수입', 'M = 수입'); eq(ES.parseDeclNo('4390826007806X').kind, '수출', 'X = 수출'); eq(ES.parseDeclNo('2237126813187X').seq, '813187', '고유번호 6자리'); eq(ES.parseDeclNo('42158-26-604300M').broker, '42158', '구분선'); 
+eq(ES.parseDeclNo('4215826604300M').year, 2026, '신고년도'); eq(ES.monthOfName('귀책사유자별오류상세목록_9월 '), 9, '시트 이름의 월'); eq(ES.classifySheet('귀책사유자별오류현황목록_9월'), 'status', '현황'); eq(ES.classifySheet('귀책사유자별오류상세목록_9월'), 'detail', '상세'); eq(ES.classifySheet('요약'), 'summary', '요약');
+// 실제 파일과 같은 모양(값은 가짜)
+var HD = ['No', '귀책사유자부호', '신고번호', '란번호', '정정일자 및 시간', '수리구분', '정정구분', '항목코드', '항목명', '오류점수', '변경 후 오류점수', '정정전내역', '정정후내역'];
+var IMP = { name: '테스트.xlsx', sheets: [
+  { name: '요약', aoa: [['▣ 2026년 수입오류점수 현황'], ['구분', '9월', '', '', '', '8월', '', '', '', '합계'], ['', '수입건수', '오류건수', '오류점수', '비율', '수입건수', '오류건수', '오류점수', '비율'], ['종합', 1000, 3, 12.5, 0.0125, 800, 0, 0, 0], [], ['인천', 600, 1, 2, 0.003, 500, 0, 0, 0], ['울산', 400, 2, 10.5, 0.026, 300, 0, 0, 0]] },
+  { name: '귀책사유자별오류현황목록_9월', aoa: [['No', '귀책사유자부호', '귀책사유자상호', '관할지세관부호', '관할지세관', '총신고건', '오류점수', '비율'], [1, '가짜', '가짜(주)', '012', '세관', 1000, 12.5, 1.3]] },
+  { name: '귀책사유자별오류상세목록_9월', aoa: [HD, [1, '가짜', '4390826000001M', 0, '2026-09-14  14:53:05', '수리후', '정정', 'A807', '결제금액', 5, 5, '10', '20'], [2, '가짜', '4390826000001M', 0, '2026-09-14  14:53:05', '수리후', '정정', 'A809', '과세가격원화총액', 5.5, 5.5, '1', '2'], [3, '가짜', '4390826000002M', 0, '2026-09-20', '수리전', '정정', 'A807', '결제금액', 0, 0, '1', '2'], [4, '가짜', '4215826000003M', 0, '2026-09-21', '수리후', '정정', 'A100', '관세', 2, 2, '3', '4'], ['합계', '', '', '', '', '', '', '', '', '', '', '', '']] },
+  { name: '귀책사유자별오류현황목록_8월', aoa: [['No', '총신고건', '오류점수'], [1, 800, 0]] },
+  { name: '귀책사유자별오류상세목록_8월', aoa: [] }
+] };
+var B = ES.readWorkbook(IMP.sheets, IMP.name);
+eq(B.kind, '수입', '요약 제목으로 수입 판정'); eq(B.rows.length, 4, '상세 4줄'); eq(B.notes, [], '빈 시트는 알림 없음'); eq(B.skipped, 1, '합계 줄 건너뜀'); eq(B.months, [9], '오류 있는 달'); eq(B.status[9].total, 1000, '총신고건'); eq(B.hand[9].인천.decl, 600, '요약의 인천 건수'); eq(B.hand[9].울산.score, 10.5, '요약의 울산 점수');
+eq(ES.readWorkbook([{ name: '귀책사유자별오류상세목록_1월', aoa: [HD, [1, '', '4390826000001X', 0, '2026-01-02', '', '', '', '품명', 1, 1, '', '']] }], '무명.xlsx').kind, '수출', '끝 글자로 수출 판정');
+eq(ES.readWorkbook([{ name: 'S', aoa: [['a'], [1]] }], 'x.xlsx').rows.length, 0, '상세 없으면 0줄'); has(ES.readWorkbook([{ name: 'S', aoa: [['a'], [1]] }], 'x.xlsx').notes[0], '상세목록', '상세 없음 알림');
+var S = ES.summarize([B], ES.countsFromBooks([B])), M9 = S.kinds.수입.months[9];
+eq(M9.종합, { decl: 1000, err: 3, score: 12.5, rate: 1.25 }, '종합: 동일 신고번호 1건 · 비율 = 점수 ÷ 건수');
+eq(M9.인천, { decl: 600, err: 1, score: 2, rate: 0.33 }, '인천 건수는 요약에서'); eq(M9.울산, { decl: 400, err: 2, score: 10.5, rate: 2.63 }, '울산 = 총신고건 − 인천');
+var S0 = ES.summarize([B], {}); eq(S0.kinds.수입.months[9].인천.decl, null, '인천 건수를 모르면 비움(짐작 금지)'); eq(S0.kinds.수입.months[9].인천.rate, null, '비율도 비움'); eq(S0.kinds.수입.months[9].종합.decl, 1000, '종합은 현황에서'); eq(S0.kinds.수입.months[9].울산.decl, null, '인천을 모르면 울산 건수도 비움');
+var CMP = ES.compare([B], S); eq(CMP.scoreDiffs.length, 0, '대조: 점수 같음'); 
+var B2 = JSON.parse(JSON.stringify(B)); B2.hand[9].인천.score = 7; var C2 = ES.compare([B2], S); eq(C2.scoreDiffs.length, 1, '대조: 어긋난 칸을 잡는다'); eq(C2.scoreDiffs[0].scoreDiff, -5, '차이 값');
+ES.applyRule([B2], { ulsan: ['43908', '42158'] }); eq(ES.summarize([B2], {}).kinds.수입.months[9].인천.score, 0, '부호를 바꾸면 다시 나뉜다');
+eq(ES.brokers(B.rows).map(function (x) { return [x.broker, x.err, x.score, x.campus]; }), [['42158', 1, 2, '인천'], ['43908', 2, 10.5, '울산']], '부호별 표');
+// 분기
+var qs = ES.quarters(S, 10); var q3 = qs.filter(function (q) { return q.kind === '수입' && q.campus === '울산' && q.q === 3; })[0]; eq(q3.score, 10.5, '3분기 울산'); eq(q3.over, true, '경계 이상'); var q4 = ES.quarters(S, 11).filter(function (q) { return q.kind === '수입' && q.campus === '울산'; })[0]; eq([q4.over, q4.near], [false, true], '80% 이상'); eq(ES.quarters(S, 10.5).filter(function (q) { return q.kind === '수입' && q.campus === '울산'; })[0].over, true, '경계와 같으면 이상');
+eq(ES.THRESHOLD, 300, '기본 경계 300'); eq(S.quarters[0].threshold, 300, '기본값 적용');
+// 항목 · 신고번호 · 대장
+var TI = ES.topItems(B.rows); eq(TI[0].item, '과세가격원화총액', '점수 큰 항목 먼저'); eq(TI.filter(function (t) { return t.item === '결제금액'; })[0].err, 2, '항목의 신고번호 수'); eq(TI[0].share, 44, '비중');
+var DC = ES.byDecl(B.rows); eq(DC.length, 3, '신고번호 3건'); eq(DC[0].score, 10.5, '점수 큰 순'); eq(DC[0].fixedAt, '2026-09-14', '정정일'); 
+var LD = ES.ledger(DC, {}); eq(LD.length, 2, '0점 신고는 대장에서 뺀다'); eq(LD[0].length, ES.LEDGER_HEAD.length, '대장 칸 수'); has(LD[0][7], '결제금액 10 → 20', '사유가 비면 정정 내역'); eq(ES.ledger(DC, { '4390826000001M': { reason: '단가 오기', blame: '화주' } })[0][7], '단가 오기', '사유를 적으면 그 글'); eq(ES.ledger(DC, {}, { all: true }).length, 3, '전체 보기');
+// 메일 — 기획자 메일의 1) 줄은 인천 기준
+var ML = ES.mailDraft(S, 9, { top: TI }); eq(ML.subject, '(9월) 수출입 오류점수 현황 및 오류관리대장 공유', '제목');
+has(ML.body, '(오류점수) 2점 =>', '1) 줄은 인천'); has(ML.body, '수입(인천) : (신고건수) 600건, (오류건수) 1건, (오류점수) 2점, (오류비율) 0.3%', '수입 인천 줄'); has(ML.body, '울산캠퍼스 9월 수입오류 점수는 10.5점', '울산 줄'); has(ML.body, '과세가격원화총액', '항목'); has(ML.body, '수출신고후 7일이내', 'Next Step');
+var EB = ES.exportBook({ summary: S, rows: B.rows, decls: DC, notes: {} }); eq(EB.map(function (x) { return x.name; }), ['오류점수요약', '발생사유및정정내용', '분기', '항목별', '상세'], '엑셀 시트'); eq(EB[4].aoa.length, 5, '상세 줄');
+// 예제
+var SB = ES.sampleBooks().map(function (b) { return ES.readWorkbook(b.sheets, b.name); }); eq(SB.map(function (b) { return b.kind; }), ['수입', '수출'], '예제 2권'); var SS = ES.summarize(SB, ES.countsFromBooks(SB)); eq(SS.months, [7, 8, 9], '예제 3개월'); var SC = ES.compare(SB, SS); eq(SC.scoreDiffs.length, 2, '예제의 어긋난 달 인천·울산 2칸'); not(JSON.stringify(SB), '에이치디', '예제에 회사 이름 없음');
+
+console.log('v1.3 ' + (passed + failed - v12) + '개 검사');
+console.log('v1.0 ' + v10 + ' · v1.1 ' + (v11 - v10) + ' · v1.2 ' + (v12 - v11) + '개 검사');
 console.log('\n통과 ' + passed + ' · 실패 ' + failed);
 process.exit(failed ? 1 : 0);

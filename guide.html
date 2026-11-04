@@ -16,6 +16,7 @@
       <li><a href="index.html">물품설명서</a></li>
       <li><a href="dashboard.html">대시보드</a></li>
       <li><a href="tracking.html">화물 추적</a></li>
+      <li><a href="errors.html">오류점수</a></li>
       <li><a href="library.html">자료 목록</a></li>
       <li><a href="guide.html" class="active" aria-current="page">사용법</a></li>
       <li><a href="plan.html">기획서</a></li>
@@ -23,7 +24,7 @@
   </div>
 </nav>
 <header class="hero"><div class="wrap">
-  <div class="eyebrow">사용법 · v1.2</div>
+  <div class="eyebrow">사용법 · v1.3</div>
   <h1>엑셀 한 줄이 물품설명서 한 장, 엑셀 한 장이 대시보드 한 화면이 됩니다</h1>
   <p>처리는 전부 이 브라우저 안에서 끝나고 파일은 어디로도 올라가지 않습니다. 메일은 보내지 않고 초안까지만 만듭니다.</p>
 </div></header>
@@ -119,6 +120,15 @@
     <li>공휴일 판정 — 「시간 외」는 근무 시간 밖과 토·일만 봅니다.</li>
     <li>ERP·관세청 자동 연결 — 내려받은 엑셀을 올리는 방식입니다.</li>
   </ul>
+</div>
+<div class="card" id="g-errors">
+  <h2 style="margin-top:0">오류점수 분석 (v1.3)</h2>
+  <ol style="margin-left:20px">
+    <li><a href="errors.html">오류점수 화면</a>에 유니패스에서 받은 수입 · 수출 귀책사유자별 오류현황 및 상세목록 엑셀을 함께 올립니다.</li>
+    <li>신고번호 앞 5자리로 인천 · 울산을 나눕니다. 기본은 43908 → 울산이고, 자료에 나온 부호마다 울산 여부를 고를 수 있습니다.</li>
+    <li>동일한 신고번호는 1건으로 셉니다. 비율은 오류점수 ÷ 신고건수입니다. 인천 건수는 요약 시트 값을 쓰고, 새 달은 수출입실적분석 건수를 넣습니다. 울산 = 총신고건 − 인천입니다.</li>
+    <li>분기 경계(기본 300점) · 담당자 요약 표와의 대조 · 항목별 원인 · 관리대장 표 · 공유 메일 초안 · 엑셀을 봅니다. 메일은 보내지 않습니다.</li>
+  </ol>
 </div>
 </div></main>
 <footer><div class="wrap">생성형 AI 업무자동화 전문가과정 2차수 · 프로젝트 07 · 기획 최창섭</div></footer>
