@@ -59,7 +59,7 @@
       var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(f.aoa), '데이터');
       return { name: f.name, wb: wb };
     }));
-    msg('예제 엑셀 4종(가짜 데이터)을 올렸습니다. 예제 데이터는 실제 사내 데이터가 아닙니다.', 'ok');
+    msg('예제 엑셀 5종(가짜 데이터)을 올렸습니다. 예제 데이터는 실제 사내 데이터가 아닙니다.', 'ok');
   }
 
   /* ---------- 계산 묶기(엔진 호출) ---------- */
@@ -303,11 +303,32 @@
     tb += '<h3 class="tb-h">월별</h3>' + table(['월', '신고건수', '오류건수', '오류 비율', '오류점수'], s.monthly.map(function (m) { return { cells: [esc(C.monthLabel(m.month)), n0(m.decl), n0(m.err), esc(C.fmtPct(m.rate, 2)), n0(m.score)] }; }), null, 'err-month');
     $('kpi-errors').innerHTML = k; $('ch-errors').innerHTML = ch; $('tb-errors').innerHTML = tb;
   }
-  var RENDER = { trade: renderTrade, fta: renderFta, refund: renderRefund, errors: renderErrors };
+  // (v1.2) 품목분류 결정문 현황 — 관세율은 올린 파일 값을 그대로 보인다(물품설명서 초안에는 여전히 싣지 않는다)
+  function renderRuling() {
+    var f = filtered('ruling'), k = '', ch = '', tb = '';
+    if (!f) { $('kpi-ruling').innerHTML = empty('ruling'); $('ch-ruling').innerHTML = ''; $('tb-ruling').innerHTML = ''; return; }
+    var s = C.rulingStats(f.recs, state.range, $('by-ruling').value);
+    k += kpi('결정문 건수', C.fmtNum(s.n), '완제품 ' + s.products + '종 · 관세사 ' + s.brokers + '곳', '합계', 'rul-n') +
+      kpi('관세율 0% 결정', C.fmtNum(s.zero) + '건', C.fmtPct(s.zeroRate) + ' (0% 건수 ÷ 결정 건수)', '계산: 0% 건수 ÷ 결정 건수', 'rul-zero') +
+      kpi('종전보다 낮아진 건', s.withPrev ? C.fmtNum(s.lowered) + '건' : '—', s.withPrev ? '종전세율이 있는 ' + s.withPrev + '건 중' : '종전세율 열이 있을 때 보입니다', s.withPrev ? '계산: 결정세율 < 종전세율' : '', 'rul-lowered') +
+      kpi('절감 추정(연간)', s.saving == null ? '—' : money(s.saving), s.saving == null ? '종전세율 · 연간 수입액 열이 있을 때 계산합니다' : s.savingN + '건 기준 · 추정치', s.saving == null ? '' : '계산: 연간 수입액 × (종전세율 − 결정세율)', 'rul-saving') +
+      kpi('최근 시행', s.latest ? s.latest.date : '—', s.latest ? esc(s.latest.item) : '', '', 'rul-latest');
+    ch += monthChart('월별 결정문 시행 건수', s.months, [{ name: '결정 건수', color: COL[2], values: s.monthly.map(function (m) { return m.n || null; }), fmt: C.fmtNum }], 'bar', 'count');
+    ch += hbar(s.byLabel + '별 결정 건수', s.groups.slice(0, 12).map(function (g) { return { label: g.key, value: g.n }; }), C.fmtNum, COL[2]);
+    tb += '<h3 class="tb-h">' + esc(s.byLabel) + '별</h3>' + ignoredNote(f.ignored) +
+      table([s.byLabel, '결정 건수', '관세율 0%', '0% 비율', '절감 추정'], s.groups.map(function (g) { return { cells: [esc(g.key), n0(g.n), n0(g.zero), esc(C.fmtPct(g.zeroRate)), esc(g.saving == null ? '—' : money(g.saving))] }; }),
+        ['합계', n0(s.n), n0(s.zero), esc(C.fmtPct(s.zeroRate)), esc(s.saving == null ? '—' : money(s.saving))], 'ruling-by');
+    tb += '<h3 class="tb-h">세율별 분포</h3>' + table(['관세율', '건수'], s.rates.map(function (r) { return { cells: [esc(r.key), n0(r.n)] }; }), null, 'ruling-rates');
+    tb += '<h3 class="tb-h">결정문 목록(최근 시행 순)</h3>' + table(['시행일자', '완제품', '품명', '결정세번', '결정문번호', '관세율', '관세사'], s.list.map(function (r) {
+      return { cells: [esc(r.date), esc(r.product), esc(r.item), esc(r.hs), esc(r.docNo || ''), esc(r.rate == null ? '—' : (r.rateCode ? r.rateCode + ' ' : '') + r.rate + '%'), esc(r.broker || '')] };
+    }), null, 'ruling-list') + '<p class="sub">관세율은 올린 파일의 값을 그대로 보입니다. 물품설명서 초안에는 세율을 싣지 않는 규칙이 그대로입니다.</p>';
+    $('kpi-ruling').innerHTML = k; $('ch-ruling').innerHTML = ch; $('tb-ruling').innerHTML = tb;
+  }
+  var RENDER = { trade: renderTrade, fta: renderFta, refund: renderRefund, errors: renderErrors, ruling: renderRuling };
   function renderTab() {
     if (!state.range) return;
     document.querySelectorAll('.tab').forEach(function (b) { var on = b.dataset.tab === state.tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.classList.toggle('on', on); });
-    ['trade', 'fta', 'refund', 'errors'].forEach(function (t) { $('t-' + t).hidden = t !== state.tab; });
+    ['trade', 'fta', 'refund', 'errors', 'ruling'].forEach(function (t) { $('t-' + t).hidden = t !== state.tab; });
     RENDER[state.tab]();
   }
 
@@ -348,7 +369,7 @@
   $('btn-f-reset').addEventListener('click', function () { state.range = C.defaultRange(state.period); state.filter = {}; renderFilter(); renderTab(); });
   $('btn-dash-xlsx').addEventListener('click', exportXlsx);
   document.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (b) { state.tab = b.dataset.tab; renderTab(); } });
-  ['by-trade', 'top-trade', 'by-fta'].forEach(function (id) { $(id).addEventListener('change', renderTab); });
+  ['by-trade', 'top-trade', 'by-fta', 'by-ruling'].forEach(function (id) { $(id).addEventListener('change', renderTab); });
 
   if (location.hash === '#example') loadSample();
   else if (restore()) { rebuild(true); msg('이 브라우저에 기억한 데이터를 불러왔습니다. 오늘 엑셀을 올리면 새 데이터로 바뀝니다.', 'note'); }

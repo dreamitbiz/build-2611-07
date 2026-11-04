@@ -54,3 +54,23 @@ td.desc{white-space:normal; min-width:180px; max-width:360px;}
 .lead-link{margin-top:12px;}
 
 [hidden]{display:none !important;}
+
+/* (v1.2) 7항목 표 · 결정문 목록 · 화물 추적 */
+table.map7 td{white-space:normal; min-width:120px; vertical-align:top;}
+table.ruling-list td,table.ruling-by td:first-child{text-align:left;}
+table.ruling-list td.num{text-align:left; font-variant-numeric:normal;}
+.chips{display:inline-flex; gap:3px;}
+.chip{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; border:1px solid var(--line); background:#f4f7fa; color:var(--sub); font-size:11.5px; font-weight:700;}
+.chip.done{background:var(--ok); border-color:var(--ok); color:#fff;}
+.tag.ah-t{background:#fde7c8; color:#7a4f00;}
+table.ships td{white-space:normal; vertical-align:top;}
+table.ships td.mono{white-space:nowrap;}
+.alert-box{border:1px solid var(--line); border-left:4px solid var(--danger); border-radius:10px; padding:12px 16px; margin:12px 0; background:#fffdfb;}
+.alert-box .sec-h{margin-bottom:4px;}
+.alert-box label.sub{display:flex; flex-direction:column; gap:3px; margin:8px 0 6px;}
+.alert-box input,.alert-box textarea,#t-tpl input,#t-tpl textarea{font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; max-width:100%;}
+.alert-box textarea,#t-tpl textarea{width:100%;}
+#t-tpl label.sub{display:flex; flex-direction:column; gap:3px; margin:6px 0;}
+#t-targets{gap:8px 16px;}
+.ctrl input[type=text],.ctrl input[type=password]{font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; max-width:100%;}
+.btn[aria-disabled="true"]{opacity:.45; pointer-events:none;}

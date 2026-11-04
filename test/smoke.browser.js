@@ -11,13 +11,13 @@ var srv = http.createServer(function (q, s) {
   var p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   fs.readFile(p, function (e, b) { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' }); s.end(b); });
 });
-var passed = 0, failed = 0, v10 = null;
+var passed = 0, failed = 0, v10 = null, v11 = null;
 function ok(c, label, d) { if (c) passed++; else { failed++; console.log('  X ' + label + (d ? '  ' + d : '')); } }
 srv.listen(0, async function () {
   var base = 'http://127.0.0.1:' + srv.address().port + '/';
   var br = await chromium.launch(); var pg = await br.newPage({ viewport: { width: 1280, height: 900 } });
   var errs = []; pg.on('pageerror', function (e) { errs.push(e.message); });
-  var outbound = []; pg.on('request', function (r) { if (!r.url().startsWith(base) && !r.url().startsWith('https://api.openai.com/')) outbound.push(r.url()); });
+  var outbound = []; pg.on('request', function (r) { if (!r.url().startsWith(base) && !r.url().startsWith('https://api.openai.com/') && !r.url().startsWith('https://unipass.customs.go.kr:38010/')) outbound.push(r.url()); });
   try {
     await pg.goto(base);
     ok(await pg.isHidden('#s-draft'), '처음에는 초안 영역이 닫혀 있다');
@@ -26,7 +26,7 @@ srv.listen(0, async function () {
     ok(await pg.isVisible('#s-draft'), '초안 영역이 열린다');
     ok(await pg.$$eval('#items tr.pick', function (t) { return t.length; }) === 3, '예제 3건 목록');
     ok(await pg.$$eval('#items tr.flag', function (t) { return t.length; }) === 1, '누락 있는 1건 표시');
-    ok(await pg.$$eval('#sections textarea.sec-t', function (t) { return t.length; }) === 4, '네 칸 초안');
+    ok(await pg.$$eval('#sections textarea.sec-t', function (t) { return t.length; }) === 5, '다섯 칸 초안(v1.2 양식 2~6절)');
     var op = await pg.inputValue('#sections textarea[data-sec="opinion"]');
     ok(/후보 1: 8431\.49/.test(op) && /최종 품목분류는 담당자/.test(op), '품목분류 의견에 후보와 담당자 판단 문구', op.slice(0, 80));
     await pg.click('#items tr.flag');
@@ -82,7 +82,7 @@ srv.listen(0, async function () {
     await pg.click('#go-dash-sample');
     await pg.waitForSelector('#kpi-trade .kpi[data-k="imp-goods"]', { timeout: 5000 });
     ok(/dashboard\.html#example$/.test(pg.url()), '대시보드로 이동해 예제를 연다');
-    ok(await pg.$$eval('#d-sets tr[data-kind]', function (t) { return t.length; }) === 4, '올린 자료 4종');
+    ok(await pg.$$eval('#d-sets tr[data-kind]', function (t) { return t.length; }) === 5, '올린 자료 5종(v1.2 결정문 포함)');
     ok(/2024\.01 ~ 2025\.10/.test(await pg.textContent('#d-sets tr[data-kind="import"]')), '데이터 기간 표시');
     // 화면 숫자 = 엔진 계산(하드코딩 없음) — 같은 예제를 엔진으로 다시 계산해 대조한다
     function expect(f) {
@@ -201,12 +201,105 @@ srv.listen(0, async function () {
     var ovl = await pg.evaluate(function () { return document.documentElement.scrollWidth - document.documentElement.clientWidth; });
     ok(ovl <= 0, '360px 자료 목록 가로 넘침 없음', ovl);
     await pg.evaluate(function () { localStorage.clear(); });
+
+    /* ===================== v1.2 양식 6절 · 결정문 탭 · 화물 추적 ===================== */
+    v11 = passed + failed;
+    await pg.goto(base + 'index.html'); await pg.click('#btn-sample'); await pg.waitForSelector('#items tr.pick', { timeout: 5000 });
+    ok(/제출서류 목록/.test(await pg.textContent('#sections')), '제출서류 목록 칸 이름');
+    await pg.click('#btn-preview');
+    var pv = await pg.textContent('#preview');
+    ok(/1\. 품명/.test(pv) && /5\. 제출서류 목록/.test(pv) && /6\. 품목분류 의견/.test(pv), '인쇄 양식 1~6절 번호');
+    ok(!!(await pg.$('a[href="tracking.html"]')), '상단 메뉴에 화물 추적');
+    // 대시보드 — 7항목 표 · 결정문 탭
+    await pg.goto(base + 'dashboard.html#example'); await pg.waitForSelector('#kpi-trade .kpi[data-k="imp-goods"]', { timeout: 5000 });
+    ok(await pg.$$eval('#d-map table.map7 tbody tr', function (t) { return t.length; }) === 7, '업무 7항목 표');
+    ok(await kv('imp-goods') === ex.goods, '결정문 예제를 더해도 수입 카드 값은 그대로(기간 2025-01~2025-10)', await kv('imp-goods'));
+    await pg.click('.tab[data-tab="ruling"]');
+    ok(await pg.isVisible('#t-ruling') && await pg.isHidden('#t-trade'), '품목분류 결정문 탭');
+    var exr = await pg.evaluate(function () {
+      var C = Customs, x = C.sampleFiles()[4], m = C.mapColumns(x.aoa[0].map(String), 'ruling').map, n = C.normalize(C.aoaToRows(x.aoa), 'ruling', m).records;
+      var s = C.rulingStats(n, { from: '2025-01', to: '2025-10' }, 'product');
+      return { n: C.fmtNum(s.n), zero: C.fmtNum(s.zero) + '건', saving: C.fmtShort(s.saving, '원'), g: s.groups.length, list: s.list.length };
+    });
+    ok(await kv('rul-n') === exr.n && await kv('rul-zero') === exr.zero, '결정문 건수 · 0% 카드 = 엔진 계산', exr.n + ' ' + exr.zero);
+    ok(await kv('rul-saving') === exr.saving && /연간 수입액 × \(종전세율 − 결정세율\)/.test(await pg.textContent('.kpi[data-k="rul-saving"]')), '절감 추정 카드 = 엔진 계산 + 계산식', exr.saving);
+    ok(await pg.$$eval('table.ruling-by tbody tr:not(.sum)', function (t) { return t.length; }) === exr.g, '완제품별 표 = 완제품 수');
+    ok(await pg.$$eval('table.ruling-list tbody tr', function (t) { return t.length; }) === exr.list, '결정문 목록 = 기간 안 건수');
+    ok(await pg.$$eval('#ch-ruling svg.chart', function (t) { return t.length; }) === 2, '결정문 그래프 2개');
+    await pg.selectOption('#by-ruling', 'broker');
+    ok(/관세사별/.test(await pg.textContent('#tb-ruling')), '관세사별로 묶기');
+    var dl3 = await Promise.all([pg.waitForEvent('download', { timeout: 5000 }), pg.click('#btn-dash-xlsx')]);
+    var wb3 = XLSX.read(fs.readFileSync(await dl3[0].path()), { type: 'buffer' });
+    ok(['결정문_완제품', '결정문_관세사', '결정문_목록'].every(function (n) { return wb3.SheetNames.indexOf(n) >= 0; }), '결정문 엑셀 시트', wb3.SheetNames.join(','));
+    await pg.evaluate(function () { localStorage.clear(); });
+    // 화물 추적
+    await pg.goto(base + 'tracking.html');
+    ok(/등록한 BL 이 없습니다/.test(await pg.textContent('#t-list')), '처음엔 빈 목록');
+    await pg.click('#btn-add');
+    ok(/BL 번호를 적어/.test(await pg.textContent('#t-msg')), 'BL 없이 등록하면 알린다');
+    await pg.fill('#f-bl', 'test-001'); await pg.fill('#f-req-email', 'req@example.com'); await pg.fill('#f-brk-name', '가상관세사'); await pg.fill('#f-brk-email', 'brk@example.com');
+    await pg.click('#btn-add');
+    ok(await pg.$$eval('table.ships tbody tr', function (t) { return t.length; }) === 1 && /TEST001/.test(await pg.textContent('table.ships')), '등록 1건(BL 정규화 TEST001)');
+    await pg.reload();
+    ok(await pg.$$eval('table.ships tbody tr', function (t) { return t.length; }) === 1, '다시 열어도 목록이 남는다');
+    await pg.click('#btn-xml-sample'); await pg.waitForSelector('#btn-xml-apply', { timeout: 5000 });
+    ok(await pg.$$eval('#t-xml-out tbody tr', function (t) { return t.length; }) === 2, 'XML 단계 2건 미리보기');
+    await pg.click('#btn-xml-apply');
+    var xm = await pg.textContent('#t-xml-msg');
+    ok(/새 단계 2건/.test(xm) && /새로 등록한 BL 1건/.test(xm), 'XML 반영 — 새 BL 자동 등록', xm);
+    ok(await pg.$$eval('table.ships tbody tr', function (t) { return t.length; }) === 2, '목록 2건');
+    ok(await pg.$$eval('.alert-box', function (t) { return t.length; }) === 1 && /입항보고 제출/.test(await pg.textContent('.alert-box h3')), '입항보고 제출 알림 1건');
+    ok(/메일 주소가 없습니다/.test(await pg.textContent('.alert-box')), '메일 주소 없는 BL 은 알린다');
+    await pg.click('#btn-xlsx-sample'); await pg.waitForSelector('#btn-xlsx-apply', { timeout: 5000 });
+    ok(!(await pg.isDisabled('#btn-xlsx-apply')), '예제 엑셀 열 모두 찾음');
+    await pg.click('#btn-xlsx-apply');
+    var xs2 = await pg.textContent('#t-xlsx-msg');
+    ok(/새 단계 2건/.test(xs2) && /이미 있던 단계 1건/.test(xs2), '엑셀 반영 — 같은 단계는 넘김', xs2);
+    ok(await pg.$$eval('.alert-box', function (t) { return t.length; }) === 3, '알림 3건');
+    ok(await pg.$$eval('.alert-box .tag.ah-t', function (t) { return t.length; }) >= 1 && await pg.$$eval('table.ships .tag.ah-t', function (t) { return t.length; }) >= 1, '시간 외 표시(알림 · 현황)');
+    ok(await pg.$$eval('table.ships .chip.done', function (t) { return t.length; }) >= 4, '진행 단계 동그라미');
+    await pg.click('.alert-box .al-done');
+    ok(await pg.$$eval('.alert-box', function (t) { return t.length; }) === 2, '통보하면 알림에서 빠진다');
+    await pg.reload();
+    ok(await pg.$$eval('.alert-box', function (t) { return t.length; }) === 2, '통보 기록도 남는다');
+    await pg.click('[data-target="unload"]');
+    ok(await pg.$$eval('.alert-box', function (t) { return t.length; }) === 3, '하선신고도 대상으로 하면 알림이 는다');
+    await pg.click('[data-target="unload"]');
+    await pg.fill('#t-sender', '통관담당 테스트'); await pg.dispatchEvent('#t-sender', 'change');
+    ok(/통관담당 테스트 드림/.test(await pg.inputValue('.alert-box .al-body')), '보낸 사람이 초안에 들어간다');
+    ok(/^mailto:/.test(await pg.getAttribute('.alert-box .al-mailto', 'href')), '메일 앱 링크(mailto)');
+    await pg.setInputFiles('#t-file', { name: '진행.xlsx', mimeType: 'application/octet-stream', buffer: xbuf([['번호', '상태', '시각'], ['TEST001', '수입신고', '2026-11-04 10:00']]) });
+    await pg.waitForSelector('#t-xlsx-map select[data-xmap="bl"]', { timeout: 5000 });
+    ok(await pg.isDisabled('#btn-xlsx-apply'), '못 찾은 열이 있으면 반영 못 함');
+    await pg.selectOption('#t-xlsx-map select[data-xmap="bl"]', '번호'); await pg.selectOption('#t-xlsx-map select[data-xmap="at"]', '시각');
+    ok(!(await pg.isDisabled('#btn-xlsx-apply')), '열을 고르면 반영할 수 있다');
+    await pg.click('#btn-xlsx-apply');
+    ok(/새 단계 1건/.test(await pg.textContent('#t-xlsx-msg')), '고른 열로 반영');
+    // OpenAPI — 가짜 응답(실제 호출 없음)
+    await pg.route('https://unipass.customs.go.kr:38010/**', function (r) { r.fulfill({ status: 200, contentType: 'text/xml', body: '<r><cargCsclPrgsInfoDtlQryVo><prcsDttm>20261104113000</prcsDttm><cargTrcnRelaBsopTpcd>수입신고 수리</cargTrcnRelaBsopTpcd></cargCsclPrgsInfoDtlQryVo></r>' }); });
+    await pg.click('#btn-api');
+    ok(/인증키를 넣어/.test(await pg.textContent('#api-msg')), '키 없이 조회하면 알린다');
+    await pg.fill('#api-key', 'TESTKEY123'); await pg.selectOption('#api-bl', 'TEST001'); await pg.click('#btn-api');
+    await pg.waitForFunction(function () { return /새 단계/.test(document.getElementById('api-msg').textContent); }, null, { timeout: 5000 });
+    ok(/새 단계 1건/.test(await pg.textContent('#api-msg')), 'OpenAPI 응답을 반영');
+    ok(!/TESTKEY123/.test(await pg.textContent('#api-msg')), '화면에 키가 보이지 않는다');
+    var dl4 = await Promise.all([pg.waitForEvent('download', { timeout: 5000 }), pg.click('#btn-track-xlsx')]);
+    var wb4 = XLSX.read(fs.readFileSync(await dl4[0].path()), { type: 'buffer' });
+    ok(wb4.SheetNames.join(',') === '현황,진행단계,알림' && XLSX.utils.sheet_to_json(wb4.Sheets['현황']).length === 3, '추적 엑셀 3시트 · 현황 3건', wb4.SheetNames.join(','));
+    ok(JSON.stringify(wb4).indexOf('TESTKEY123') < 0, '엑셀에 키 없음');
+    await pg.setViewportSize({ width: 360, height: 800 });
+    var ovt = await pg.evaluate(function () { return document.documentElement.scrollWidth - document.documentElement.clientWidth; });
+    ok(ovt <= 0, '360px 화물 추적 가로 넘침 없음', ovt);
+    await pg.setViewportSize({ width: 1280, height: 900 });
+    await pg.goto(base + 'guide.html');
+    ok(/화물 추적/.test(await pg.textContent('main')) && /결정문/.test(await pg.textContent('main')), '사용법에 화물 추적 · 결정문 절');
+    await pg.evaluate(function () { localStorage.clear(); });
   } catch (e) { failed++; console.log('  X 예외: ' + e.message); }
   ok(!errs.length, '페이지 오류 없음', errs.join(' | '));
   ok(!outbound.length, '외부로 나간 요청 없음', outbound.join(' '));
   await br.close(); srv.close();
   // 끝의 공통 검사 2개(페이지 오류·외부 요청)는 v1.0 몫으로 센다
-  if (v10 != null) console.log('v1.0 ' + (v10 + 2) + ' · v1.1 ' + (passed + failed - v10 - 2) + '개 검사');
+  if (v10 != null) console.log('v1.0 ' + (v10 + 2) + ' · v1.1 ' + ((v11 || passed + failed) - v10) + ' · v1.2 ' + (v11 ? passed + failed - v11 - 2 : 0) + '개 검사');
   console.log('\n화면 통과 ' + passed + ' · 실패 ' + failed);
   process.exit(failed ? 1 : 0);
 });

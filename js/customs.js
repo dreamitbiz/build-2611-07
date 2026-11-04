@@ -1,4 +1,4 @@
-/* 수출입통관 업무 대시보드 — 엔진 (v1.1)
+/* 수출입통관 업무 대시보드 — 엔진 (v1.1 · v1.2 결정문 현황)
  *
  * 화면(dash.js · library.js)은 판정하지 않는다. 열 이름 짝짓기·값 읽기·집계·전년 동기 대비·
  * FTA 활용률·환급·오류 비율·엑셀 표·자료 목록 규칙은 전부 여기서 만들고 test/logic.test.js 로 고정한다.
@@ -66,7 +66,24 @@
       ]
     }
   };
-  var KINDS = ['import', 'export', 'refund', 'errors'];
+  // (v1.2) 품목분류 사전회신 결정문 현황 — 담당자가 관리하는 엑셀(연번·완제품·품명·결정세번·결정문번호·시행일자·관세율·관세사).
+  // 종전세율·연간 수입액 열이 함께 있을 때만 절감 추정을 계산한다. 관세율은 올린 파일의 값을 그대로 보인다(물품설명서 초안에는 여전히 싣지 않는다).
+  DATASETS.ruling = {
+    label: '품목분류 결정문 현황', source: '결정문 현황 엑셀', cycle: '수시', hint: /결정문|품목분류|사전심사|사전회신|ruling/i,
+    fields: [
+      { key: 'seq', label: '연번', type: 'text', aliases: ['번호', 'no', '순번'] },
+      { key: 'product', label: '완제품', type: 'text', req: true, aliases: ['완제품명', '적용기종', '기종', '장비', '제품', '제품명', 'product'] },
+      { key: 'item', label: '품명', type: 'text', req: true, aliases: ['부품명', '물품명', '품목명', 'item', 'description'] },
+      { key: 'hs', label: '결정세번', type: 'hs', req: true, aliases: ['결정hs', '결정품목번호', '결정hscode', 'hs', 'hscode', 'hs코드', '세번', '품목번호', 'hsk'] },
+      { key: 'docNo', label: '결정문번호', type: 'text', aliases: ['품목분류사전심사결정문번호', '사전심사결정문번호', '결정문', '문서번호', '회신번호', '결정번호'] },
+      { key: 'date', label: '시행일자', type: 'date', req: true, aliases: ['시행일', '결정일자', '결정일', '회신일자', '회신일', '일자', 'date'] },
+      { key: 'rate', label: '관세율', type: 'rate', aliases: ['결정세율', '결정관세율', '세율', '기본세율', 'rate'] },
+      { key: 'broker', label: '관세사', type: 'text', aliases: ['관세법인', '대리인', '신청대리인', '신청인'] },
+      { key: 'prevRate', label: '종전세율', type: 'rate', aliases: ['기존세율', '종전관세율', '변경전세율', '이전세율', '신청전세율'] },
+      { key: 'goods', label: '연간 수입액', type: 'num', aliases: ['물자대', '수입금액', '연간물자대', '과세가격', '수입액', '연간수입액'] }
+    ]
+  };
+  var KINDS = ['import', 'export', 'refund', 'errors', 'ruling'];
   function fieldsOf(kind) { return DATASETS[kind].fields; }
   function hasField(kind, key) { return fieldsOf(kind).some(function (f) { return f.key === key; }); }
 
@@ -151,6 +168,14 @@
     if (!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
     var n = Number(s); return neg ? -Math.abs(n) : n;
   }
+  // 관세율: 「8」·「8%」·「0」·「FCN0」(협정세율 부호 + 세율) → { rate, code }. 빈칸은 null, 읽지 못하면 undefined.
+  function parseRate(v) {
+    if (typeof v === 'number') return isFinite(v) ? { rate: v, code: '' } : undefined;
+    var s = clean(v); if (!s || /^[-–—]$/.test(s)) return null;
+    var m = s.match(/^([A-Za-z]{0,6})\s*(\d+(?:\.\d+)?)\s*%?$/);
+    if (!m) return undefined;
+    return { rate: Number(m[2]), code: m[1].toUpperCase() };
+  }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function mkDate(y, m, d) {
     if (!(y >= 1990 && y <= 2100) || !(m >= 1 && m <= 12)) return null;
@@ -216,6 +241,11 @@
           if (n === null) { blanks[f.label] = (blanks[f.label] || 0) + 1; rec[f.key] = null; }
           else if (isNaN(n)) { bad[f.label] = (bad[f.label] || 0) + 1; (badRows[f.label] = badRows[f.label] || []).push(row); rec[f.key] = null; }
           else rec[f.key] = n;
+        } else if (f.type === 'rate') {
+          var rt = parseRate(raw);
+          if (rt === undefined) { bad[f.label] = (bad[f.label] || 0) + 1; (badRows[f.label] = badRows[f.label] || []).push(row); rec[f.key] = null; }
+          else if (rt === null) { blanks[f.label] = (blanks[f.label] || 0) + 1; rec[f.key] = null; }
+          else { rec[f.key] = rt.rate; if (rt.code) rec[f.key + 'Code'] = rt.code; }
         } else if (f.type === 'hs') {
           rec.hs = clean(raw); rec.hs4 = hs4(raw) || '(HS 미상)';
           if (rec.hs4 === '(HS 미상)') bad['HS 4단위'] = (bad['HS 4단위'] || 0) + 1;
@@ -395,6 +425,36 @@
       monthly: byMonth(cur, monthsBetween(range.from, range.to), ['decl', 'err', 'score']).map(function (m) { var o = row(m); o.month = m.month; return o; })
     };
   }
+  // (v1.2) 결정문: 건수 · 관세율 0 결정 건수와 비율 · 종전보다 낮아진 건 · 절감 추정(연간 수입액 × (종전세율 − 결정세율), 세 값이 다 있을 때만)
+  // · 묶음별(완제품·관세사·HS 4단위) · 월별 시행 건수 · 세율별 분포 · 목록(최근 시행 순)
+  var RULING_BY = { product: '완제품', broker: '관세사', hs4: 'HS 4단위' };
+  function rulingStats(recs, range, by) {
+    by = RULING_BY[by] ? by : 'product';
+    var cur = inRange(recs, range), months = monthsBetween(range.from, range.to);
+    var zero = cur.filter(function (r) { return r.rate === 0; }).length;
+    var withPrev = cur.filter(function (r) { return r.rate != null && r.prevRate != null; });
+    var lowered = withPrev.filter(function (r) { return r.rate < r.prevRate; }).length;
+    var canSave = withPrev.filter(function (r) { return r.goods != null; });
+    var saving = canSave.length ? canSave.reduce(function (t, r) { return t + r.goods * (r.prevRate - r.rate) / 100; }, 0) : null;
+    var g = {};
+    cur.forEach(function (r) {
+      var k = r[by] == null ? '(미기재)' : r[by], o = g[k] || (g[k] = { key: k, n: 0, zero: 0, saving: null });
+      o.n++; if (r.rate === 0) o.zero++;
+      if (r.goods != null && r.rate != null && r.prevRate != null) o.saving = (o.saving || 0) + r.goods * (r.prevRate - r.rate) / 100;
+    });
+    var groups = Object.keys(g).map(function (k) { var o = g[k]; o.zeroRate = ratio(o.zero, o.n); return o; })
+      .sort(function (a, b) { return b.n - a.n || String(a.key).localeCompare(String(b.key), 'ko'); });
+    var rates = {};
+    cur.forEach(function (r) { var k = r.rate == null ? '(미기재)' : (r.rateCode ? r.rateCode + ' ' : '') + r.rate + '%'; rates[k] = (rates[k] || 0) + 1; });
+    var list = cur.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return {
+      range: range, months: months, by: by, byLabel: RULING_BY[by], n: cur.length, zero: zero, zeroRate: ratio(zero, cur.length),
+      withPrev: withPrev.length, lowered: lowered, saving: saving, savingN: canSave.length,
+      products: valuesOf(cur, 'product').length, brokers: valuesOf(cur, 'broker').length,
+      latest: list.length ? list[0] : null, groups: groups, monthly: byMonth(cur, months, []),
+      rates: Object.keys(rates).map(function (k) { return { key: k, n: rates[k] }; }).sort(function (a, b) { return b.n - a.n; }), list: list
+    };
+  }
   function topN(groups, n) {
     if (groups.length <= n) return { rows: groups, rest: null };
     var rest = groups.slice(n), keys = Object.keys(rest[0]).filter(function (k) { return k !== 'key' && typeof rest[0][k] !== 'object'; });
@@ -476,6 +536,16 @@
       var er = errorStats(filt('errors'), range, 'kind');
       out.push({ name: '오류_월', aoa: [['월', '신고건수', '오류건수', '오류 비율(%)', '오류점수']].concat(er.monthly.map(function (m) { return [monthLabel(m.month), f(m, 'decl'), f(m, 'err'), pct(m.rate), f(m, 'score')]; }), [['합계', f(er, 'decl'), f(er, 'err'), pct(er.rate), f(er, 'score')]]) });
       out.push({ name: '오류_구분', aoa: [['구분', '신고건수', '오류건수', '오류 비율(%)', '오류점수']].concat(er.groups.map(function (g) { return [g.key, f(g, 'decl'), f(g, 'err'), pct(g.rate), f(g, 'score')]; })) });
+    }
+    if (d.ruling) {
+      ['product', 'broker', 'hs4'].forEach(function (by) {
+        var rs = rulingStats(filt('ruling'), range, by);
+        out.push({ name: '결정문_' + RULING_BY[by].replace(/\s/g, ''), aoa: [[RULING_BY[by], '결정 건수', '관세율 0% 건수', '0% 비율(%)', '절감 추정']].concat(rs.groups.map(function (g) { return [g.key, g.n, g.zero, pct(g.zeroRate), f(g, 'saving')]; }), [['합계', rs.n, rs.zero, pct(rs.zeroRate), f(rs, 'saving')]]) });
+      });
+      var rl = rulingStats(filt('ruling'), range, 'product');
+      out.push({ name: '결정문_목록', aoa: [['시행일자', '완제품', '품명', '결정세번', '결정문번호', '관세율', '종전세율', '관세사', '연간 수입액', '절감 추정']].concat(rl.list.map(function (r) {
+        return [r.date, r.product, r.item, r.hs, r.docNo || '', r.rate == null ? '' : (r.rateCode ? r.rateCode + ' ' : '') + r.rate, r.prevRate == null ? '' : r.prevRate, r.broker || '', f(r, 'goods'), r.goods != null && r.rate != null && r.prevRate != null ? r.goods * (r.prevRate - r.rate) / 100 : ''];
+      })) });
     }
     return out;
   }
@@ -594,11 +664,22 @@
         err.push([m.replace('-', '년 ') + '월', k, d, e, e * (2 + Math.floor(R() * 3))]);
       });
     });
+    // (v1.2) 결정문 현황 — 가짜 부품 24건. 종전세율·연간 수입액 열은 예제에만 있다(실제 관리 파일에는 없을 수 있다 → 절감 추정은 「—」).
+    var rul = [['연번', '완제품', '품명', '결정세번', '품목분류사전심사결정문번호', '시행일자', '관세율', '관세사', '종전세율', '연간 수입액(원)']];
+    var R_ITEMS = ['BLOCK ASSY(가상)', 'WIPER ARM(가상)', 'BELT,SEAT(가상)', 'HORN(가상)', 'DRUM UPPER(가상)', 'PIPE(가상)', 'SPLIT FLANGE(가상)', 'PARKING BRAKE(가상)', 'PEDAL ASSY(가상)', 'PIN(가상)', 'BRACKET(가상)', 'COVER(가상)'];
+    var R_HS = [['8431.49-9000', '0'], ['8479.89-9099', '8'], ['8431.43-0000', '0'], ['8512.30-0000', '8'], ['7304.31-0000', '0'], ['7326.90-9000', '8'], ['9401.99-1000', 'FCN0'], ['8481.20-1000', '8']];
+    var R_PROD = ['EXCAVATOR', 'EXCAVATOR', 'Wheel Loader', '천공기'], R_BROKER = ['가상관세법인 A', '가상관세법인 B'];
+    for (var ri = 0; ri < 24; ri++) {
+      var mi2 = 2 + Math.floor(R() * (months.length - 2)), hsr = R_HS[Math.floor(R() * R_HS.length)];
+      rul.push([ri + 1, R_PROD[Math.floor(R() * R_PROD.length)], R_ITEMS[ri % R_ITEMS.length], hsr[0], '품목분류' + (1 + Math.floor(R() * 4)) + '과-' + (1000 + Math.floor(R() * 4000)) + '(가상)',
+        months[mi2] + '-' + pad2(1 + Math.floor(R() * 28)), hsr[1], R_BROKER[Math.floor(R() * 2)], 8, r100((20 + R() * 300) * 1e6)]);
+    }
     return [
       { name: '예제_수입통관실적_ERP.xlsx', kind: 'import', aoa: imp },
       { name: '예제_수출통관실적_ERP.xlsx', kind: 'export', aoa: exp },
       { name: '예제_관세환급실적.xlsx', kind: 'refund', aoa: ref },
-      { name: '예제_수출입오류점수.xlsx', kind: 'errors', aoa: err }
+      { name: '예제_수출입오류점수.xlsx', kind: 'errors', aoa: err },
+      { name: '예제_품목분류결정문현황.xlsx', kind: 'ruling', aoa: rul }
     ];
   }
   // 표(첫 줄 머리글) → sheet_to_json 과 같은 객체 배열
@@ -614,6 +695,7 @@
     periodOf: periodOf, unionPeriod: unionPeriod, shiftMonth: shiftMonth, monthsBetween: monthsBetween, defaultRange: defaultRange, prevRange: prevRange,
     applyFilter: applyFilter, valuesOf: valuesOf, sum: sum, ratio: ratio, change: change, group: group, byMonth: byMonth, topN: topN,
     importStats: importStats, exportStats: exportStats, ftaStats: ftaStats, refundStats: refundStats, errorStats: errorStats,
+    parseRate: parseRate, rulingStats: rulingStats, RULING_BY: RULING_BY,
     fmtNum: fmtNum, fmtPct: fmtPct, fmtSigned: fmtSigned, fmtSignedPct: fmtSignedPct, fmtShort: fmtShort, monthLabel: monthLabel,
     exportBook: exportBook,
     libValidate: libValidate, libAdd: libAdd, libRemove: libRemove, libSearch: libSearch, libCounts: libCounts, libToAoa: libToAoa,

@@ -76,7 +76,7 @@
     $('style-info').textContent = st.auto ? ($('example').value.trim() ? '사례에서 찾은 문체: ' + STYLE_NAME[st.style] : '사례가 없어 …입니다 로 씁니다') : '';
 
     $('fields').innerHTML = Doc.FIELDS.map(function (f) {
-      var long = ['structure', 'function', 'use', 'composition', 'process', 'basis'].indexOf(f.key) >= 0;
+      var long = ['structure', 'function', 'use', 'composition', 'process', 'docs', 'basis'].indexOf(f.key) >= 0;
       var miss = f.req && c.missing.indexOf(f.label) >= 0;
       return '<label class="' + (long ? 'wide' : '') + (miss ? ' miss' : '') + '">' + esc(f.label) + (f.req ? ' <small>필수</small>' : '') +
         (long ? '<textarea rows="2" data-f="' + f.key + '">' + esc(it[f.key] || '') + '</textarea>' : '<input type="text" data-f="' + f.key + '" value="' + esc(it[f.key] || '') + '">') + '</label>';
@@ -133,7 +133,7 @@
   function exportXlsx() {
     var en = entries(), wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(Doc.sheetRows(en, state.labels));
-    ws['!cols'] = [10, 18, 16, 18, 18, 50, 50, 50, 60, 18, 18, 40].map(function (w) { return { wch: w }; });
+    ws['!cols'] = [10, 18, 16, 18, 18, 50, 50, 50, 40, 60, 18, 18, 40].map(function (w) { return { wch: w }; });
     XLSX.utils.book_append_sheet(wb, ws, '물품설명서');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.items.map(rowOf)), '입력');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['안내'],
@@ -149,7 +149,7 @@
     var ws = XLSX.utils.json_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, '부품정보');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['칸', '필수', '적는 법']].concat(Doc.FIELDS.map(function (f) {
-      return [f.label, f.req ? '필수' : '', f.key === 'hs' ? '4·6·10자리, 여러 개는 쉼표로 (예: 8431.49, 7325.99)' : f.key === 'process' ? '단계를 → 로 이어 적기' : ''];
+      return [f.label, f.req ? '필수' : '', f.key === 'hs' ? '4·6·10자리, 여러 개는 쉼표로 (예: 8431.49, 7325.99)' : f.key === 'process' ? '단계를 → 로 이어 적기' : f.key === 'docs' ? '붙임 자료 이름을 쉼표로 (예: 카탈로그, 도면, 성분표)' : f.key === 'supplierHs' ? '해외 공급자가 제시한 HS 번호(참고)' : ''];
     }))), '작성안내');
     XLSX.writeFile(wb, '물품설명서_부품정보_양식.xlsx');
   }

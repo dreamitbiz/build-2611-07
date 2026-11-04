@@ -12,7 +12,7 @@ function not(t, s, label) { ok(String(t).indexOf(s) < 0, label, '「' + s + '」
 // 칸 이름
 eq(D.mergeLabels({}).opinion, '품목분류 의견', '기본 칸 이름');
 eq(D.mergeLabels({ opinion: '  세번 의견 ' }).opinion, '세번 의견', '칸 이름 바꾸기');
-eq(D.mergeLabels({ structure: '' }).structure, '물품의 구조·형태', '빈 칸 이름은 기본값으로');
+eq(D.mergeLabels({ structure: '' }).structure, '구조 및 형태', '빈 칸 이름은 기본값으로(v1.2 양식 6절 이름)');
 
 // 열 이름 별칭
 eq(D.fieldOf('부품명'), 'name', '부품명 → 품명');
@@ -66,26 +66,26 @@ ok(!D.check({ composition: '크롬 1.2%' }).warns.some(function (w) { return w.i
 
 // 초안
 var d0 = D.draft(smp.items[0]);
-eq(d0.sections.map(function (s) { return s.label; }), ['물품의 구조·형태', '기능 및 용도', '성분 및 제조공정', '품목분류 의견'], '네 칸 순서');
+eq(d0.sections.map(function (s) { return s.label; }), ['구조 및 형태', '기능 및 용도', '성분(함량) 및 제조공정', '제출서류 목록', '품목분류 의견'], '다섯 칸 순서(v1.2 양식 2~6절)');
 eq(d0.holes, [], '다 채운 부품은 빈칸 없음');
 has(d0.sections[0].text, '22톤급 유압 굴착기에 사용되는 버킷 투스(Bucket Tooth)입니다.', '구조 첫 문장');
 has(d0.sections[2].text, '용해 → 주조', '공정 화살표 유지');
-has(d0.sections[3].text, '버킷 투스로서', '의견 조사');
-has(d0.sections[3].text, '후보 1: 8431.49', 'HS 후보 1');
-has(d0.sections[3].text, '후보 2: 7325.99', 'HS 후보 2');
-has(d0.sections[3].text, '서로 다른 류(제84류·제73류)', '다른 류 경고 문장');
-has(d0.sections[3].text, '제84류 후보가 있으므로', '제16부 주 2 검토 안내');
-has(d0.sections[3].text, '최종 품목분류는 담당자 검토', '최종 판단은 담당자');
-eq(D.lint(d0.sections[3].text), [], '규칙 의견은 단정·세율 검사에 걸리지 않는다');
+has(d0.sections[4].text, '버킷 투스로서', '의견 조사');
+has(d0.sections[4].text, '후보 1: 8431.49', 'HS 후보 1');
+has(d0.sections[4].text, '후보 2: 7325.99', 'HS 후보 2');
+has(d0.sections[4].text, '서로 다른 류(제84류·제73류)', '다른 류 경고 문장');
+has(d0.sections[4].text, '제84류 후보가 있으므로', '제16부 주 2 검토 안내');
+has(d0.sections[4].text, '최종 품목분류는 담당자 검토', '최종 판단은 담당자');
+eq(D.lint(d0.sections[4].text), [], '규칙 의견은 단정·세율 검사에 걸리지 않는다');
 var d1 = D.draft(smp.items[1]);
-not(d1.sections[3].text, '서로 다른 류', '같은 류 후보면 다른 류 문장 없음');
+not(d1.sections[4].text, '서로 다른 류', '같은 류 후보면 다른 류 문장 없음');
 var d2 = D.draft(smp.items[2]);
 eq(d2.holes, ['제조공정'], '빈칸 = 제조공정');
 has(d2.sections[2].text, '[확인 필요: 제조공정]', '빈칸 표시를 문장에 남긴다');
 not(d2.sections[2].text, '제조사는', '없는 제조사를 지어내지 않는다');
 var dx = D.draft({ id: 'Z', name: '핀' });
-has(dx.sections[3].text, '[확인 필요: HS 후보]', 'HS 없으면 빈칸');
-eq(D.draft(smp.items[0], { opinion: '세번 검토 의견' }).sections[3].label, '세번 검토 의견', '바꾼 칸 이름이 초안에 쓰인다');
+has(dx.sections[4].text, '[확인 필요: HS 후보]', 'HS 없으면 빈칸');
+eq(D.draft(smp.items[0], { opinion: '세번 검토 의견' }).sections[4].label, '세번 검토 의견', '바꾼 칸 이름이 초안에 쓰인다');
 has(D.draft({ name: 'a', function: '작동유를 실린더로 보내는 역할을 함.' }).sections[1].text, '보내는 역할을 함.', '문장으로 적은 기능은 그대로 쓴다');
 has(D.draft({ name: 'a', process: '절단>용접>도장' }).sections[2].text, '절단 → 용접 → 도장 순서로', '> 를 화살표로');
 
@@ -348,10 +348,10 @@ eq(C.libToAoa(lb)[0], ['파일 이름', '분류', '설명', '사내 위치', '�
 
 // 예제 4종 — 종류를 알아보고, 열을 다 찾고, 숫자는 계산과 맞는다
 var files = C.sampleFiles();
-eq(files.map(function (f) { var h = f.aoa[0]; return C.detectKind(h, f.name).kind; }), ['import', 'export', 'refund', 'errors'], '예제 4종 종류 알아보기');
-eq(files.map(function (f) { return C.mapColumns(f.aoa[0], f.kind).missing.length; }), [0, 0, 0, 0], '예제 4종 필수 열 모두 찾음');
+eq(files.map(function (f) { var h = f.aoa[0]; return C.detectKind(h, f.name).kind; }), ['import', 'export', 'refund', 'errors', 'ruling'], '예제 5종 종류 알아보기');
+eq(files.map(function (f) { return C.mapColumns(f.aoa[0], f.kind).missing.length; }), [0, 0, 0, 0, 0], '예제 5종 필수 열 모두 찾음');
 var sn = files.map(function (f) { return C.normalize(C.aoaToRows(f.aoa), f.kind, C.mapColumns(f.aoa[0], f.kind).map); });
-eq(sn.map(function (n) { return n.period; }), [0, 1, 2, 3].map(function () { return { from: '2024-01', to: '2025-10' }; }), '예제 기간 2024-01~2025-10');
+eq(sn.slice(0, 4).map(function (n) { return n.period; }), [0, 1, 2, 3].map(function () { return { from: '2024-01', to: '2025-10' }; }), '예제 기간 2024-01~2025-10');
 eq([sn[0].skipped.length, sn[0].skipped[0].reason], [1, '합계·소계 줄'], '예제 수입: 합계 줄 1개를 건너뜀');
 var sis = C.importStats(sn[0].records, C.defaultRange(sn[0].period), 'hq');
 eq(sis.groups.reduce(function (t, g) { return t + g.goods; }, 0), sis.goods, '예제: 본부별 합 = 전체');
@@ -369,6 +369,128 @@ files.forEach(function (f, i) {
 });
 eq(sn[0].skipped[0].row, 222, '예제 수입 합계 줄 = 엑셀 222행(머리글 1행 + 220줄 다음)');
 
-console.log('v1.0 ' + v10 + ' · v1.1 ' + (passed + failed - v10) + '개 검사');
+/* ===================== v1.2 — 양식 6절 · 결정문 현황 · 수입보세화물 추적 ===================== */
+var v11 = passed + failed;
+var G = require('../js/cargo.js');
+
+// 물품설명서 — 양식 6절(1절 품명은 머리글, 2~6절 다섯 칸)
+eq(D.SECTIONS, ['structure', 'function', 'composition', 'docs', 'opinion'], '양식 2~6절 순서');
+eq(D.mergeLabels({}).docs, '제출서류 목록', '제출서류 목록 칸');
+var it6 = D.normalize(D.sample()).items[0]; it6.docs = '카탈로그, 도면'; it6.supplierHs = '8431.49-9090';
+var d6 = D.draft(it6), docsText = d6.sections[3].text;
+has(docsText, '1. 카탈로그', '제출서류를 번호 목록으로'); has(docsText, '2. 도면', '제출서류 둘째');
+has(docsText, '8431.49-9090', '공급자 HS 참고 표기'); has(docsText, '참고용', '공급자 HS 는 참고');
+var d6b = D.draft(D.normalize(D.sample()).items[2]);
+has(d6b.sections[3].text, '붙임 자료: 없음', '제출서류 없으면 안내만'); ok(d6b.holes.indexOf('제출서류') < 0, '제출서류는 필수 칸이 아니다');
+eq(D.fieldOf('첨부서류'), 'docs', '첨부서류 → 제출서류'); eq(D.fieldOf('해외공급자 HS'), 'supplierHs', '해외공급자 HS → 공급자 HS'); eq(D.fieldOf('상표명'), 'brand', '상표명 → 상표');
+var ph = D.printHTML([{ item: it6, sections: d6.sections, check: D.check(it6) }]);
+has(ph, '1. 품명', '인쇄 양식 1절 품명'); has(ph, '5. 제출서류 목록', '인쇄 양식 5절'); has(ph, '6. 품목분류 의견', '인쇄 양식 6절');
+eq(D.sheetRows([{ item: it6, sections: d6.sections, check: D.check(it6) }])[0].length, 13, '엑셀 머리글 13칸(다섯 칸 양식)');
+eq(D.parseAIReply('{"sections":{"docs":"카탈로그 1부"},"missing":[]}').sections.docs, '카탈로그 1부', 'AI 답의 docs 칸');
+has(D.buildPrompt(it6, d6, '', {}).system, '"docs"', 'AI 지시문에 docs 칸');
+
+// 결정문 현황 — 관세율 읽기
+eq(C.parseRate('8'), { rate: 8, code: '' }, '관세율 8'); eq(C.parseRate('FCN0'), { rate: 0, code: 'FCN' }, '협정 부호 FCN0');
+eq(C.parseRate(' 0 % '), { rate: 0, code: '' }, '0 %'); isNull(C.parseRate(''), '빈 관세율은 null'); eq(C.parseRate('면세'), undefined, '못 읽는 관세율은 undefined');
+var RM = { product: 'p', item: 'i', hs: 'h', date: 'd', rate: 'r', broker: 'b', prevRate: 'pr', goods: 'g', docNo: 'n' }, RR = { from: '2025-01', to: '2025-12' };
+var nr = C.normalize([
+  { p: 'EXCAVATOR', i: 'PIN', h: '8431.43-0000', d: '2025-03-10', r: '0', b: 'A', pr: '8', g: 1000000, n: '4과-1' },
+  { p: 'EXCAVATOR', i: 'HORN', h: '8512.30-0000', d: '2025-04-02', r: '8', b: 'B', pr: '8', g: 500000, n: '3과-2' },
+  { p: 'Wheel Loader', i: 'PIN', h: '8431.43', d: '2025-04-20', r: 'FCN0', b: 'A', pr: '', g: '', n: '' },
+  { p: '천공기', i: 'PIPE', h: '7304.31-0000', d: '2024-12-01', r: '', b: 'A', pr: '8', g: 200000, n: '' },
+  { p: 'EXCAVATOR', i: '합계', h: '', d: '', r: '', b: '', pr: '', g: '', n: '' }
+], 'ruling', RM);
+eq(nr.records.length, 4, '결정문 4건(합계 줄 제외)'); eq([nr.records[2].rate, nr.records[2].rateCode, nr.records[2].hs4], [0, 'FCN', '8431'], 'FCN0 → 0% · 부호 · HS 4단위');
+isNull(nr.records[3].rate, '빈 관세율');
+var rs = C.rulingStats(nr.records, RR, 'product');
+eq([rs.n, rs.zero], [3, 2], '기간 안 3건 · 0% 2건'); near(rs.zeroRate, 2 / 3, '0% 비율');
+eq([rs.withPrev, rs.lowered], [2, 1], '종전세율 있는 2건 중 낮아진 1건');
+eq([rs.saving, rs.savingN], [80000, 2], '절감 추정 = 수입액 × (종전 − 결정)/100, 세 값이 다 있는 건만');
+eq(rs.groups.map(function (g) { return [g.key, g.n, g.zero, g.saving]; }), [['EXCAVATOR', 2, 1, 80000], ['Wheel Loader', 1, 1, null]], '완제품별');
+eq(C.rulingStats(nr.records, RR, 'broker').groups.map(function (g) { return g.key; }), ['A', 'B'], '관세사별');
+eq(C.rulingStats(nr.records, RR, 'hs4').groups[0].key, '8431', 'HS 4단위로 묶기');
+eq(rs.rates.map(function (r) { return r.key; }), ['0%', '8%', 'FCN 0%'], '세율별 분포');
+eq(rs.list.map(function (r) { return r.date; }), ['2025-04-20', '2025-04-02', '2025-03-10'], '목록은 최근 시행 순');
+eq(rs.monthly.filter(function (m) { return m.n; }).map(function (m) { return [m.month, m.n]; }), [['2025-03', 1], ['2025-04', 2]], '월별 시행 건수');
+var rs0 = C.rulingStats(nr.records.map(function (r) { return Object.assign({}, r, { prevRate: null }); }), RR, 'product');
+isNull(rs0.saving, '종전세율 없으면 절감 추정 null'); eq(rs0.withPrev, 0, '종전세율 있는 건 0');
+var rm = C.mapColumns(['연번', '완제품', '품명', '결정세번', '품목분류사전심사결정문번호', '시행일자', '관세율', '관세사(해동,유니원)'], 'ruling');
+eq(rm.missing, [], '기획자 파일 열 이름 모두 찾음'); eq([rm.map.docNo, rm.map.broker], ['품목분류사전심사결정문번호', '관세사(해동,유니원)'], '결정문번호 · 관세사 열');
+eq(C.detectKind(['연번', '완제품', '품명', '결정세번', '시행일자', '관세율'], 'x.xlsx').kind, 'ruling', '결정문 파일 알아보기');
+eq(C.detectKind(C.sampleFiles()[0].aoa[0], 'a').kind, 'import', '수입 파일은 여전히 수입');
+var bk = C.exportBook({ range: RR, filter: {}, unit: '원', data: { ruling: { file: 'r.xlsx', uploadedAt: '', period: nr.period, records: nr.records, map: RM, skipped: nr.skipped } } });
+eq(bk.map(function (b) { return b.name; }), ['안내', '결정문_완제품', '결정문_관세사', '결정문_HS4단위', '결정문_목록'], '결정문 엑셀 시트');
+eq(bk[1].aoa[bk[1].aoa.length - 1], ['합계', 3, 2, 66.67, 80000], '결정문 합계 줄');
+eq(C.applyFilter(nr.records, 'ruling', { hq: 'X' }).ignored, ['본부'], '본부 조건은 결정문에 걸지 않는다');
+
+// 화물 추적 — 처리단계 이름
+eq(G.classifyStage('수입신고 수리').key, 'cleared', '긴 별칭이 먼저(수입신고 수리 ≠ 수입신고)'); eq(G.classifyStage('수입신고').key, 'declared', '수입신고');
+eq(G.classifyStage('입항보고제출').key, 'arrival', '입항보고제출'); eq(G.classifyStage('하선신고수리').key, 'unload', '하선신고수리');
+eq(G.classifyStage('보세구역 반입').key, 'in', '반입'); eq(G.classifyStage('반출신고 수리').key, 'out', '반출');
+eq(G.classifyStage('적하목록 제출').key, 'other', '모르는 단계는 그 밖'); eq(G.classifyStage('').key, 'other', '빈 단계');
+// 일시
+eq(G.parseDateTime('20261103194000'), '2026-11-03 19:40', '14자리 일시'); eq(G.parseDateTime('2026-11-03 19:40:12'), '2026-11-03 19:40', '초는 버린다');
+eq(G.parseDateTime('2026.11.03'), '2026-11-03 00:00', '날짜만'); eq(G.parseDateTime(46329.5), '2026-11-03 12:00', '엑셀 일련번호(소수 = 시각)'); isNull(G.parseDateTime('어제'), '못 읽는 일시');
+// 시간 외
+eq(G.isAfterHours('2026-11-03 19:40'), true, '퇴근 후'); eq(G.isAfterHours('2026-11-03 10:00'), false, '근무 시간'); eq(G.isAfterHours('2026-11-03 08:59'), true, '출근 전');
+eq(G.isAfterHours('2026-11-03 18:00'), true, '18:00 은 시간 외'); eq(G.isAfterHours('2026-11-01 10:00'), true, '토요일');
+eq(G.isAfterHours('2026-11-01 10:00', { start: '09:00', end: '18:00', weekend: false }), false, '주말 보기 끄기'); isNull(G.isAfterHours('x'), '일시가 아니면 null');
+// 등록
+var L = G.add([], { bl: ' abcd-1234 ', requester: { name: '홍', email: 'a@b.co' }, broker: { name: '관', email: 'c@d.co' } }, '2026-11-04 09:00');
+eq([L.errors, L.item.bl, L.item.id], [[], 'ABCD1234', 'S001'], 'BL 정규화 · 번호');
+eq(G.add(L.list, { bl: 'ABCD1234' }).errors, ['이미 등록된 BL 번호입니다: ABCD1234'], '같은 BL 거름');
+eq(G.add([], { bl: '' }).errors, ['BL 번호를 적어 주세요.'], 'BL 없음');
+eq(G.add([], { bl: 'Z1', requester: { email: 'nope' } }).errors.length, 1, '메일 형식 검사'); eq(G.add([], { bl: 'Z1', eta: '언젠가' }).errors.length, 1, '입항예정일 검사');
+// 반영
+var M = G.merge(L.list, [
+  { bl: 'ABCD1234', stage: '입항보고 제출', at: '20261103194000', place: 'A' },
+  { bl: 'ABCD1234', stage: '입항보고 제출', at: '20261103194000', place: 'A' },
+  { bl: 'ABCD1234', stage: '하선신고 수리', at: '2026-11-04 07:10' },
+  { bl: '', stage: '수입신고', at: '2026-11-04 08:00' },
+  { bl: 'NEW1', stage: '수입신고', at: '2026-11-04 08:30', ship: '가상호' },
+  { bl: 'ABCD1234', stage: '반입신고', at: '' }
+], '2026-11-04 09:00');
+eq(M.added.length, 3, '새 단계 3건(같은 것은 한 번)'); eq(M.skipped.map(function (x) { return x.reason; }), ['BL 번호 없음', '처리일시를 읽지 못함: '], '건너뛴 사유');
+eq(M.created, ['NEW1'], '모르는 BL 은 새로 만든다'); eq(M.list.length, 2, '목록 2건');
+eq(M.list[0].events.map(function (e) { return e.key; }), ['arrival', 'unload'], '시간순'); eq(G.latest(M.list[0]).key, 'unload', '최신 단계'); eq(G.progress(M.list[0]).order, 2, '진행 2/6');
+eq(G.merge(L.list, [{ bl: 'NEW2', stage: '수입신고', at: '2026-11-04 08:30' }], '', { autoAdd: false }).skipped[0].reason, '등록되지 않은 BL: NEW2', 'autoAdd 끄면 모르는 BL 은 건너뜀');
+ok(L.list[0].events.length === 0, '원본 목록은 바뀌지 않는다');
+// 알림
+var A = G.alerts(M.list);
+eq(A.map(function (a) { return [a.bl, a.key, a.afterHours]; }), [['NEW1', 'declared', true], ['ABCD1234', 'arrival', true]], '알림 = 입항보고·수입신고, 최근 순, 시간 외(08:30·19:40)');
+eq(G.alerts(M.list, ['unload']).map(function (a) { return a.key; }), ['unload'], '대상 단계 바꾸기');
+var M2 = G.markNotified(M.list, M.list[0].id, A[1].evKey, '2026-11-04 09:05');
+eq(G.alerts(M2).length, 1, '통보하면 알림에서 빠진다'); eq(G.notifiedCount(M2[0]), 1, '통보 건수'); eq(G.alerts(M.list).length, 2, '통보 전 목록은 그대로');
+// 메일 초안
+var dr = G.mailDraft(M.list[0], M.list[0].events[0], {}, '통관담당');
+eq(dr.to, ['c@d.co', 'a@b.co'], '받는 사람 = 관세사 · 요청자'); has(dr.subject, 'ABCD1234', '제목에 BL'); has(dr.body, '2026-11-03 19:40', '본문에 처리일시'); has(dr.body, '통관담당 드림', '보낸 사람');
+eq(dr.missing, ['선명', '입항예정'], '빈 자리 알림(메모 제외)'); ok(/^mailto:c@d\.co,a@b\.co\?subject=/.test(dr.mailto), 'mailto 링크');
+var dr2 = G.mailDraft(M.list[1], M.list[1].events[0], { declared: { subject: '{BL} {단계}', body: '{없는자리} {선명}' } }, '');
+eq([dr2.subject, dr2.body, dr2.to], ['NEW1 수입신고', '{없는자리} 가상호', []], '틀 바꾸기 · 모르는 자리는 그대로 · 메일 없음');
+eq(G.kakaoText(M.list[1], M.list[1].events[0]), '[통관] BL NEW1(가상호) 수입신고 2026-11-04 08:30', '카톡용 한 줄');
+eq(G.mergeTemplates({ arrival: { subject: ' ' } }).arrival.subject, G.DEFAULT_TEMPLATES.arrival.subject, '빈 틀은 기본값');
+// 유니패스 XML
+var X = G.parseUnipassXML(G.sampleXML(new Date(2026, 10, 4)));
+eq([X.bl, X.ship, X.events.length], ['GASANG2611003', '가상 3호(VIRTUAL SUN)', 2], 'XML 머리·단계 2건');
+eq(X.events.map(function (e) { return G.classifyStage(e.stage).key; }), ['arrival', 'unload'], 'XML 단계 읽기'); eq(G.parseDateTime(X.events[0].at), '2026-11-04 06:50', 'XML 처리일시'); eq(X.events[0].place, '가상항 보세구역 C', 'XML 장치장');
+eq(G.parseUnipassXML('').error, '붙여 넣은 내용이 없습니다.', '빈 XML'); eq(G.parseUnipassXML('hello').events.length, 0, 'XML 아님'); has(G.parseUnipassXML('<a><tCnt>0</tCnt></a>').error, '0건', '0건 응답');
+eq(G.parseUnipassXML('<r><row><처리일시>2026-11-04 10:00</처리일시><처리단계>수입신고</처리단계></row></r>').events.length, 1, '한글 태그·row 도 읽는다');
+// OpenAPI 주소
+var u = G.apiUrl({ key: 'SECRETKEY', bl: 'ab-1', year: '2026' });
+has(u, 'hblNo=AB1', 'House BL'); has(u, 'blYy=2026', 'BL 연도'); has(u, 'crkyCn=SECRETKEY', '키'); eq(G.maskKey(u).indexOf('SECRETKEY'), -1, '키 가림'); has(G.maskKey(u), 'SE…EY', '가린 모양'); has(G.apiUrl({ key: 'k', bl: 'x', kind: 'mbl' }), 'mblNo=X', 'Master BL');
+// ERP 엑셀 열
+var mh = G.mapHeaders(['B/L번호', '선명', '입항예정일', '처리단계', '처리일시', '장치장', '현업담당', '관세사']);
+eq(mh.missing, [], 'ERP 열 모두 찾음'); eq([mh.map.bl, mh.map.requester], ['B/L번호', '현업담당'], 'BL · 요청자 열');
+eq(G.mapHeaders(['번호', '상태']).missing, ['BL 번호', '처리일시'], '못 찾은 필수 열');
+var SR = G.sampleRows(new Date(2026, 10, 4)), ev = G.eventsFromRows(SR.slice(1).map(function (r) { var o = {}; SR[0].forEach(function (h, i) { o[h] = r[i]; }); return o; }), mh.map);
+eq([ev.length, ev[0].bl], [3, 'GASANG2611003'], '엑셀 줄 → 단계');
+// 예제 · 엑셀 표
+var S = G.sample(new Date(2026, 10, 4, 9, 0));
+eq(S.length, 3, '예제 3건'); eq(G.alerts(S).map(function (a) { return [a.bl, a.key]; }), [['GASANG2611002', 'declared'], ['GASANG2611001', 'arrival']], '예제: 미통보 2건(2번 입항보고는 통보 완료)');
+eq(G.alerts(S)[1].afterHours, true, '예제 1번 입항보고는 시간 외(19:40)');
+var EB = G.exportBook(S);
+eq(EB.map(function (b) { return b.name; }), ['현황', '진행단계', '알림'], '추적 엑셀 3시트'); eq([EB[0].aoa.length, EB[2].aoa.length], [4, 3], '현황 3건 · 알림 2건'); ok(JSON.stringify(EB).indexOf('crkyCn') < 0, '엑셀에 키 없음');
+
+console.log('v1.0 ' + v10 + ' · v1.1 ' + (v11 - v10) + ' · v1.2 ' + (passed + failed - v11) + '개 검사');
 console.log('\n통과 ' + passed + ' · 실패 ' + failed);
 process.exit(failed ? 1 : 0);

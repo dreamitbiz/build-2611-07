@@ -8,7 +8,8 @@
  *   - HS 코드는 언제나 「후보 · 검토 필요」로 쓴다. 단정하지 않는다.
  *   - 관세율 수치는 싣지 않는다. AI 응답에 섞여 오면 지운다(scrubRates).
  *   - 입력에 없는 값은 지어내지 않고 「[확인 필요: 칸 이름]」으로 남긴다.
- *   - 칸 이름(양식 제목·네 칸)은 설정으로 바꾼다 — 기획서 첨부 양식에 맞추기 위해서다.
+ *   - 칸 이름(양식 제목·다섯 칸)은 설정으로 바꾼다. 기본값은 기획자가 보낸 물품설명서 양식(2026-11-04, 6절)이다 —
+ *     1 품명(머리글) · 2 구조 및 형태 · 3 기능 및 용도 · 4 성분(함량) 및 제조공정 · 5 제출서류 목록 · 6 품목분류 의견.
  */
 (function (root) {
   'use strict';
@@ -19,6 +20,7 @@
     { key: 'id', label: '관리번호', aliases: ['번호', 'no', '순번', '관리no'] },
     { key: 'name', label: '품명', req: true, aliases: ['부품명', '물품명', '품목명', 'name', 'item'] },
     { key: 'nameEn', label: '영문 품명', aliases: ['영문품명', '영문명', 'englishname', 'description'] },
+    { key: 'brand', label: '상표', aliases: ['상표명', '브랜드', 'brand'] },
     { key: 'model', label: '모델·품번', req: true, aliases: ['모델', '품번', '모델명', 'partno', 'model', 'pn'] },
     { key: 'machine', label: '적용 장비', req: true, aliases: ['적용장비', '적용기종', '장비', '기종', '사용장비'] },
     { key: 'material', label: '재질', req: true, aliases: ['소재', 'material'] },
@@ -31,18 +33,21 @@
     { key: 'maker', label: '제조사', aliases: ['제조자', '공급사', 'maker', 'manufacturer'] },
     { key: 'origin', label: '원산지', aliases: ['제조국', 'origin'] },
     { key: 'hs', label: 'HS 후보', req: true, aliases: ['hs', 'hs코드', 'hscode', '세번', '세번후보', '품목번호', 'hsk'] },
+    { key: 'supplierHs', label: '공급자 HS', aliases: ['해외공급자hs', '공급자제시hs', '공급자hs번호', '해외공급자hs품목번호', '공급자세번', '해외공급자품목번호'] },
+    { key: 'docs', label: '제출서류', aliases: ['첨부서류', '제출서류목록', '붙임', '첨부', '첨부자료', '상세자료'] },
     { key: 'basis', label: '분류 근거 메모', aliases: ['근거', '분류근거', '의견', '메모', '비고'] }
   ];
   var BYKEY = {}; FIELDS.forEach(function (f) { BYKEY[f.key] = f; });
 
-  // 양식 칸 이름 — 관세청 공식 서식을 지어내지 않는다. 기본값은 기획서에 적힌 네 항목이고,
-  // 첨부 양식이 다르면 화면 설정에서 바꾼다.
-  var SECTIONS = ['structure', 'function', 'composition', 'opinion'];
+  // 양식 칸 이름 — 기본값은 기획자가 보낸 물품설명서 양식(2026-11-04)의 6절 가운데 2~6절이다(1절 품명은 머리글로 찍는다).
+  // 양식이 바뀌면 화면 설정에서 바꾼다. 공식 서식을 이 도구가 정한 것은 아니다.
+  var SECTIONS = ['structure', 'function', 'composition', 'docs', 'opinion'];
   var DEFAULT_LABELS = {
     title: '물품설명서',
-    structure: '물품의 구조·형태',
+    structure: '구조 및 형태',
     function: '기능 및 용도',
-    composition: '성분 및 제조공정',
+    composition: '성분(함량) 및 제조공정',
+    docs: '제출서류 목록',
     opinion: '품목분류 의견'
   };
   function mergeLabels(custom) {
@@ -193,7 +198,18 @@
       cp.push([opt('maker') ? '제조사는 ' + opt('maker') : '', opt('origin') ? '원산지는 ' + opt('origin') : ''].filter(Boolean).join(', ') + '입니다.');
     }
 
-    // 4. 품목분류 의견 — 규칙 초안. 단정하지 않는다. 세율은 쓰지 않는다.
+    // 5. 제출서류 목록 — 입력에 적힌 것만 나열한다. 없으면 어떤 자료를 붙일 수 있는지 안내만 한다(필수 칸이 아니다).
+    var dc = [];
+    if (opt('docs')) {
+      dc.push('붙임으로 제출하는 자료는 다음과 같습니다.');
+      opt('docs').split(/[,;\n/·]|및/).map(clean).filter(Boolean).forEach(function (d, i) { dc.push((i + 1) + '. ' + d); });
+    } else dc.push('붙임 자료: 없음 (제조사 카탈로그, 성분표, 제조사양 설명서, 용도설명서, 설계도면 등 상세자료가 있으면 붙임으로 첨부합니다.)');
+    if (opt('supplierHs')) {
+      var sh = parseHS(opt('supplierHs'));
+      dc.push('해외 공급자가 제시한 HS품목번호: ' + (sh.list.length ? sh.list.map(function (c) { return c.display; }).join(', ') : opt('supplierHs')) + ' (참고용이며 아래 의견의 후보와 함께 검토합니다.)');
+    }
+
+    // 6. 품목분류 의견 — 규칙 초안. 단정하지 않는다. 세율은 쓰지 않는다.
     var op = [], hs = parseHS(item.hs);
     var fShort = f ? clean(f).replace(/[.。]$/, '').replace(/(합니다|한다|함|함\.|하는 것임)$/, '') : null;
     op.push('본 물품은 ' + josa(machine + '에 사용되는 ' + name, '으로서', '로서') + ', ' +
@@ -211,7 +227,7 @@
     if (opt('basis')) op.push('작성자 검토 메모: ' + endDot(scrubRates(opt('basis')).text));
     op.push('위 의견은 작성 보조 도구의 초안이며, 최종 품목분류는 담당자 검토와 관세평가분류원 회신에 따릅니다.');
 
-    var texts = { structure: st, function: fn, composition: cp, opinion: op };
+    var texts = { structure: st, function: fn, composition: cp, docs: dc, opinion: op };
     return {
       id: item.id,
       sections: SECTIONS.map(function (k) { return { key: k, label: labels[k], text: texts[k].join('\n'), source: 'rule' }; }),
@@ -289,7 +305,7 @@
       '3. 관세율 수치를 쓰지 마세요.',
       '4. 「[확인 필요: …]」 표시는 지우지 말고 그대로 두세요.',
       '5. 문체 참고 예시가 있으면 그 문장 끝맺음과 어휘를 따르세요. 예시의 내용(물품·수치)은 옮기지 마세요.',
-      '6. 반드시 JSON 하나만 답하세요: {"sections":{"structure":"","function":"","composition":"","opinion":""},"missing":["빠진 정보"],"notes":"검토자에게 남길 말"}'
+      '6. 반드시 JSON 하나만 답하세요: {"sections":{"structure":"","function":"","composition":"","docs":"","opinion":""},"missing":["빠진 정보"],"notes":"검토자에게 남길 말"}'
     ].join('\n');
     var fields = FIELDS.filter(function (f) { return clean(item[f.key]); }).map(function (f) { return '- ' + f.label + ': ' + clean(item[f.key]); }).join('\n');
     var user = '[양식 칸 이름]\n' + SECTIONS.map(function (k) { return k + ' = ' + labels[k]; }).join('\n') +
@@ -356,10 +372,11 @@
         '<h1>' + esc(labels.title) + '</h1>' +
         '<p class="doc-flag">' + (ai ? 'AI 초안 반영 — 검토 필요' : '규칙 초안 — 검토 필요') + (e.check.missing.length ? ' · 누락 ' + e.check.missing.length + '건' : '') + '</p>' +
         '<table class="doc-t"><tbody>' +
-        '<tr><th>관리번호</th><td>' + esc(it.id) + '</td><th>모델·품번</th><td>' + esc(it.model || '') + '</td></tr>' +
-        '<tr><th>품명</th><td colspan="3">' + esc(it.name || '') + (it.nameEn ? ' (' + esc(it.nameEn) + ')' : '') + '</td></tr>' +
-        '<tr><th>적용 장비</th><td>' + esc(it.machine || '') + '</td><th>HS 후보<br><small>검토 필요</small></th><td>' + esc(hs) + '</td></tr>' +
-        e.sections.map(function (s) { return '<tr><th>' + esc(s.label) + '</th><td colspan="3" class="doc-body">' + esc(s.text) + '</td></tr>'; }).join('') +
+        '<tr><th rowspan="4">1. 품명<br><small>(모델, 규격 등 포함)</small></th><th>품명</th><td colspan="2">' + esc(it.name || '') + (it.nameEn ? ' (' + esc(it.nameEn) + ')' : '') + '</td></tr>' +
+        '<tr><th>모델·품번</th><td>' + esc(it.model || '') + '</td><td>관리번호 ' + esc(it.id) + '</td></tr>' +
+        '<tr><th>상표 · 규격</th><td>' + esc(it.brand || '') + '</td><td>' + esc(it.size || '') + '</td></tr>' +
+        '<tr><th>적용 장비 · HS 후보</th><td>' + esc(it.machine || '') + '</td><td>' + esc(hs) + ' <small>검토 필요</small></td></tr>' +
+        e.sections.map(function (s, si) { return '<tr><th>' + (si + 2) + '. ' + esc(s.label) + '</th><td colspan="3" class="doc-body">' + esc(s.text) + '</td></tr>'; }).join('') +
         '</tbody></table>' +
         '<p class="doc-foot">이 문서는 작성 보조 도구의 초안입니다. 품목분류의 최종 판단은 담당자가 합니다. 칸 이름은 첨부 양식에 맞춰 바꿀 수 있습니다.</p>' +
         '</article>';
