@@ -54,3 +54,8 @@ node tools/make-samples.mjs             # samples/ 예제 엑셀 5종 다시 만
 - 워드 판: `docs/기획서/build-2611-07_최창섭_물품설명서작성자동화_기획서_v<버전>.docx` (버전마다 남김)
 - 원본: `docs/plan.json` → 생성기 `build-2611-00/tools/plandoc/make_plan.py` 로 워드·그림·plan.html·CHANGELOG.md 를 다시 만든다
 - 버전을 올릴 때: `plan.json` 의 `version` 을 바꾸고 `versions` 맨 앞에 바뀐 점을 적은 뒤 생성기를 다시 돌린다
+
+
+## v1.4 (2026-11-12)
+
+물품설명서 「4. 내보내기」에 **워드(.docx)로 내보내기**를 더했습니다 — 양식과 같은 짜임(제목 · 1~6절 · 작성 안내), 부품마다 새 쪽. 테스트: `node test/logic.test.js`(425) · `node test/smoke.docx.browser.js`(10).

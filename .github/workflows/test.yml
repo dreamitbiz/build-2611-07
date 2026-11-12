@@ -18,3 +18,4 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node test/smoke.browser.js
+          node test/smoke.docx.browser.js
